@@ -1,0 +1,13 @@
+{
+  "name": "spring-boot-performance-day1-slides",
+  "private": true,
+  "scripts": {
+    "dev": "slidev --open",
+    "build": "slidev build",
+    "export": "slidev export --dark --output day1-performance-foundations.pdf"
+  },
+  "dependencies": {
+    "@slidev/cli": "^0.49.29",
+    "@slidev/theme-default": "latest"
+  }
+}

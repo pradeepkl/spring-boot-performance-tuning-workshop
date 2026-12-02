@@ -1,0 +1,13 @@
+# Build and dependency output
+node_modules/
+dist/
+target/
+
+# OS and editor files
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# Local runtime output
+lab*-work/
