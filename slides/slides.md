@@ -70,5 +70,13 @@ src: ./sections/06-database.md
 ---
 
 ---
+src: ./sections/07-reactive.md
+---
+
+---
+src: ./sections/08-async.md
+---
+
+---
 src: ./sections/05-closing.md
 ---
