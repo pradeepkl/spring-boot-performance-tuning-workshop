@@ -66,5 +66,9 @@ src: ./sections/04-profiling.md
 ---
 
 ---
+src: ./sections/06-database.md
+---
+
+---
 src: ./sections/05-closing.md
 ---
