@@ -262,7 +262,7 @@ for i, q in enumerate([
 body = '\n'.join(L)
 os.makedirs(res, exist_ok=True)
 open(os.path.join(work, 'comparison.md'), 'w', encoding='utf-8').write(body)
-open(os.path.join(res, 'summary.txt'), 'w', encoding='utf-8').write(body)
+open(os.path.join(res, 'summary.md'), 'w', encoding='utf-8').write(body)
 print(body)
 PY
 [ $? -eq 0 ] || die "the comparison step failed. The raw results are in $RES"
