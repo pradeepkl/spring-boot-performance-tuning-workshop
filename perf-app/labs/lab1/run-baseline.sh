@@ -9,7 +9,7 @@
 #   # wait until app.log shows: Seeded 10000 orders
 #   ./labs/lab1/run-baseline.sh
 #
-# Before the baseline runs, complete the five TODOs in ~/lab1-work/lab1-baseline.js.
+# Before the baseline runs, complete the five TODOs in perf-app/lab1-work/lab1-baseline.js.
 # The script runs a quick check first, and stops if the TODOs are not done.
 #
 # What it does:
@@ -21,15 +21,15 @@
 #   step 9  writes the baseline record and the verdict
 #
 # Output:
-#   ~/lab1-work/results/   k6 output for each run, the quick check, the monitor CSV, summary.txt
-#   ~/lab1-work/baseline.md  the filled-in baseline record (reflection questions are left for you)
+#   perf-app/lab1-work/results/   k6 output for each run, the quick check, the monitor CSV, summary.txt
+#   perf-app/lab1-work/baseline.md  the filled-in baseline record (reflection questions are left for you)
 #
-# Environment overrides: BASE_URL (default http://localhost:8080), WORK (default ~/lab1-work)
+# Environment overrides: BASE_URL (default http://localhost:8080), WORK (default perf-app/lab1-work)
 # =============================================================================
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"          # the perf-app folder
-WORK="${WORK:-$HOME/lab1-work}"
+WORK="${WORK:-$HERE/lab1-work}"
 export BASE_URL="${BASE_URL:-http://localhost:8080}"
 RES="$WORK/results"
 K6="$(command -v k6 || true)"

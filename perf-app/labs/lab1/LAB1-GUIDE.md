@@ -64,10 +64,12 @@ perf-app/
 Work in a copy so the starter stays untouched:
 
 ```bash
-mkdir -p ~/lab1-work && cp labs/lab1/starter/lab1-baseline.js ~/lab1-work/
+mkdir -p lab1-work && cp labs/lab1/starter/lab1-baseline.js lab1-work/
 ```
 
-Your results and monitor file will live in `~/lab1-work/`.
+Your results and monitor file will live in `lab1-work/`.
+
+**All paths in this guide are relative to the `perf-app` folder.** So `lab1-work/` means `perf-app/lab1-work/`, inside the project. Run every command from `perf-app`, unless a step says otherwise. The `lab1-work/` folder is ignored by git, so your results are not committed.
 
 ---
 
@@ -176,9 +178,9 @@ curl -s localhost:8080/actuator/prometheus | grep -E '^(process_cpu_usage|tomcat
 Open **Terminal 3** and run it from the `perf-app` folder. First make sure your work folder exists. If it does not, the monitor prints `No such file or directory` every two seconds:
 
 ```bash
-mkdir -p ~/lab1-work                              # create the folder if it is missing (safe to repeat)
-cp labs/lab1/starter/lab1-baseline.js ~/lab1-work/   # your starter file for Step 5 (safe to repeat, overwrites the copy)
-./labs/lab1/monitor.sh ~/lab1-work/run-monitor.csv
+mkdir -p lab1-work                              # create the folder if it is missing (safe to repeat)
+cp labs/lab1/starter/lab1-baseline.js lab1-work/   # your starter file for Step 5 (safe to repeat, overwrites the copy)
+./labs/lab1/monitor.sh lab1-work/run-monitor.csv
 ```
 
 If you see `No such file or directory`, press Ctrl+C, run the `mkdir` line, and start the monitor again.
@@ -194,14 +196,14 @@ Leave it running for the whole lab. Stop it only at the end (Ctrl+C). The column
 
 ### Step 5: Complete the TODOs in your starter file
 
-If `~/lab1-work/lab1-baseline.js` is missing, run this from the `perf-app` folder and check it exists:
+If `lab1-work/lab1-baseline.js` is missing, run this from the `perf-app` folder and check it exists:
 
 ```bash
-mkdir -p ~/lab1-work && cp labs/lab1/starter/lab1-baseline.js ~/lab1-work/
-ls -l ~/lab1-work/lab1-baseline.js
+mkdir -p lab1-work && cp labs/lab1/starter/lab1-baseline.js lab1-work/
+ls -l lab1-work/lab1-baseline.js
 ```
 
-Open `~/lab1-work/lab1-baseline.js`. It contains five TODOs. Complete them in order:
+Open `lab1-work/lab1-baseline.js`. It contains five TODOs. Complete them in order:
 
 | TODO | What you write | Check your answer |
 |---|---|---|
@@ -219,7 +221,7 @@ Once your TODOs are done and the app is running (steps 1, 2 and 5), you can run 
 
 **Before you start, check these:**
 - The app is running on port 8080, and `app.log` shows `Seeded 10000 orders`.
-- Your TODOs are complete in `~/lab1-work/lab1-baseline.js`. The script copies the starter file only if that file is missing, so it never overwrites your work.
+- Your TODOs are complete in `lab1-work/lab1-baseline.js`. The script copies the starter file only if that file is missing, so it never overwrites your work.
 - No other load is running on this machine.
 
 **Run it from the `perf-app` folder:**
@@ -231,16 +233,16 @@ Once your TODOs are done and the app is running (steps 1, 2 and 5), you can run 
 It takes about 11 minutes: a 1.5-minute quick check, then three runs of about 3 minutes each. Leave the terminal open. You'll see a line for each step.
 
 **What it saves:**
-- `~/lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.txt`.
-- `~/lab1-work/baseline.md`: the filled-in baseline record, with the table, the spread and the verdict. The reflection answers are left blank for you to complete (step 10).
+- `lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.txt`.
+- `lab1-work/baseline.md`: the filled-in baseline record, with the table, the spread and the verdict. The reflection answers are left blank for you to complete (step 10).
 
 **View the summary when the script finishes:**
 
 ```bash
-cat ~/lab1-work/baseline.md
+cat lab1-work/baseline.md
 ```
 
-Or open it in a scrollable view with `less ~/lab1-work/baseline.md` (press `q` to quit).
+Or open it in a scrollable view with `less lab1-work/baseline.md` (press `q` to quit).
 
 The file has these sections, in this order:
 
@@ -276,7 +278,7 @@ Unstable: do not compare runs yet
 
 **What to do with an unstable result:**
 1. Close other applications, and keep the laptop on mains power.
-2. Check the monitor CSV (`~/lab1-work/results/monitor.csv`) for the moment of the stall.
+2. Check the monitor CSV (`lab1-work/results/monitor.csv`) for the moment of the stall.
 3. Run the script again. It overwrites the previous results.
 
 Don't use an unstable baseline for comparisons. Fix the noise first.
@@ -294,7 +296,7 @@ Running the script again is safe. It overwrites the results from the previous ru
 Before the real run, check that your file works with a short steady state:
 
 ```bash
-cd ~/lab1-work
+cd lab1-work
 k6 run -e STEADY_DURATION=20s -e STEADY_VUS=10 lab1-baseline.js
 ```
 
@@ -326,7 +328,7 @@ Keep the same settings in all three runs. Change nothing between them.
 Copy the template into your work folder, then fill in the table below from the k6 summaries:
 
 ```bash
-cp labs/lab1/templates/baseline.md ~/lab1-work/baseline.md
+cp labs/lab1/templates/baseline.md lab1-work/baseline.md
 ```
 
 | Measure | Run 1 | Run 2 | Run 3 | Mean |
