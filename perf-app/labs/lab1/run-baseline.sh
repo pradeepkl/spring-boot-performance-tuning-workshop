@@ -82,13 +82,18 @@ done
 
 # ---- step 9: summary and baseline record --------------------------------------
 say "step 9: writing the summary"
-python3 - "$RES" "$WORK" "$BASE_URL" "$HERE" <<'PY'
+python3 - "$RES" "$WORK" "$BASE_URL" "$HERE" "$K6" <<'PY'
 import re, sys, os, time, subprocess
 
-res, work, base, here = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+res, work, base, here, k6bin = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+
+DUR = r'(\d+m\d+(?:\.\d+)?s|[\d.]+(?:µs|ms|s))'   # k6 prints e.g. 1.22ms, 74ms, 2.5s, 1m14s
 
 def to_ms(text):
-    m = re.match(r'([\d.]+)(µs|ms|s)', text)
+    m = re.fullmatch(r'(\d+)m([\d.]+)s', text)
+    if m:                                  # minutes and seconds, e.g. 1m14s
+        return int(m.group(1)) * 60000 + float(m.group(2)) * 1000
+    m = re.fullmatch(r'([\d.]+)(µs|ms|s)', text)
     v = float(m.group(1)); u = m.group(2)
     return v / 1000 if u == 'µs' else v * 1000 if u == 's' else v
 
@@ -97,7 +102,7 @@ def parse_run(path):
     for line in open(path, encoding='utf-8', errors='replace'):
         if line.lstrip().startswith('http_req_duration') and 'avg=' in line and 'duration' not in d:
             for key in ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max']:
-                m = re.search(re.escape(key) + r'=([\d.]+(?:µs|ms|s))', line)
+                m = re.search(re.escape(key) + r'=' + DUR, line)
                 if m: d[key] = to_ms(m.group(1))
             d['duration'] = True
         if line.lstrip().startswith('http_reqs'):
@@ -151,7 +156,7 @@ def fmt(v, nd=2):
     return '-' if v is None else f'{v:.{nd}f}'
 
 java = subprocess.run(['java', '-version'], capture_output=True, text=True).stderr.splitlines()[0:1]
-k6v = subprocess.run(['k6', 'version'], capture_output=True, text=True).stdout.strip() or 'k6 not found'
+k6v = subprocess.run([k6bin, 'version'], capture_output=True, text=True).stdout.strip() or 'k6 not found'
 commit = subprocess.run(['git', '-C', here, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'not a git checkout'
 
 rows = [
@@ -201,6 +206,7 @@ open(os.path.join(work, 'baseline.md'), 'w').write(body)
 open(os.path.join(res, 'summary.txt'), 'w').write(body)
 print(body)
 PY
+[ $? -eq 0 ] || die "the summary step failed. The raw results are in $RES"
 
 say "done. Results: $RES"
 say "Baseline record: $WORK/baseline.md"

@@ -234,6 +234,53 @@ It takes about 11 minutes: a 1.5-minute quick check, then three runs of about 3 
 - `~/lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.txt`.
 - `~/lab1-work/baseline.md`: the filled-in baseline record, with the table, the spread and the verdict. The reflection answers are left blank for you to complete (step 10).
 
+**View the summary when the script finishes:**
+
+```bash
+cat ~/lab1-work/baseline.md
+```
+
+Or open it in a scrollable view with `less ~/lab1-work/baseline.md` (press `q` to quit).
+
+The file has these sections, in this order:
+
+1. **Environment**: the endpoint, the application commit, Java, k6 and the machine. Copy this into your report so someone else can repeat your run.
+2. **Results**: one row per measure, with the three runs and the mean. Throughput is in requests per second, and response times are in milliseconds. The last three rows are the monitor's averages for the steady-state window of each run.
+3. **Spread of throughput**: the percentage gap between the highest and lowest run, relative to the mean.
+4. **Verdict**: one of Stable, Borderline or Unstable, based on the spread.
+5. **Reflection answers**: left blank for you to complete.
+
+Here is the structure, from a real run (your numbers will differ):
+
+```
+## Results
+| Measure                        | Run 1    | Run 2    | Run 3    | Mean     |
+|--------------------------------|----------|----------|----------|----------|
+| Throughput (req/s)            | 15334.58 | 20708.72 | 22138.54 | 19393.94 |
+| p50 response time (ms)        | 0.46     | 0.48     | 0.47     | 0.47     |
+| p95 response time (ms)        | 1.22     | 1.22     | 1.09     | 1.18     |
+| p99 response time (ms)        | 2.28     | 2.30     | 2.04     | 2.21     |
+| Max response time (ms)        | 74000.00 | 131.06   | 121.68   | 24750.91 |
+| Error rate (%)                | 0.00     | 0.00     | 0.00     | 0.00     |
+| Steady-state CPU (process_cpu)| 0.39     | 0.38     | 0.43     | 0.40     |
+| Steady-state busy threads     | 4.56     | 4.89     | 5.32     | 4.92     |
+| Steady-state heap (MB)        | 88.82    | 93.36    | 89.59    | 90.59    |
+
+**Spread of throughput:** (max − min) / mean × 100 = 35.1%
+
+## Verdict
+Unstable: do not compare runs yet
+```
+
+**Reading the example.** Run 1 has a max response time of 74 seconds, while the other runs have about 130 ms. A single stall like that means the system paused the test for about a minute. Likely causes are other work on the machine or the laptop sleeping. In this example, the stalled run has the lowest throughput, and that is what pushes the spread up to 35%.
+
+**What to do with an unstable result:**
+1. Close other applications, and keep the laptop on mains power.
+2. Check the monitor CSV (`~/lab1-work/results/monitor.csv`) for the moment of the stall.
+3. Run the script again. It overwrites the previous results.
+
+Don't use an unstable baseline for comparisons. Fix the noise first.
+
 **If it stops early:**
 - `k6 not found`: install k6 (section 6 above), then run the script again.
 - `the app is not reachable`: start the app with `nohup` (step 2), wait for `Seeded`, then run the script again.
