@@ -186,6 +186,33 @@ Little's law ties the three together: **concurrency = throughput x latency**. If
 
 ---
 
+# RPS and TPS: definitions and when they match
+
+<div class="two-col">
+<div>
+
+**RPS (requests per second):** HTTP requests the server handles each second. Counted at the server.
+
+**TPS (transactions per second):** business actions completed each second, such as a checkout or a login. One transaction can make several requests.
+
+</div>
+<div>
+
+**Same value when** each transaction is exactly one request, for example `GET /api/orders/{id}`. Then TPS = RPS.
+
+**Different value when** a transaction makes several calls, or when some requests are not transactions, such as health checks, retries and polling.
+
+</div>
+</div>
+
+<div class="note-box mt-6">
+
+Example: a checkout makes 4 HTTP calls. At 25 checkouts per second, the load is **25 TPS = 100 RPS**. Always state which unit a target uses.
+
+</div>
+
+---
+
 # 3 · TPS and RPS are not the same
 
 <div class="two-col">
