@@ -173,11 +173,14 @@ curl -s localhost:8080/actuator/prometheus | grep -E '^(process_cpu_usage|tomcat
 
 ### Step 4: Start the monitor
 
-Open **Terminal 3** and run it from the `perf-app` folder. Write the CSV into your work folder:
+Open **Terminal 3** and run it from the `perf-app` folder. First make sure your work folder exists. If it does not, the monitor prints `No such file or directory` every two seconds:
 
 ```bash
+mkdir -p ~/lab1-work                              # create the folder if it is missing (safe to repeat)
 ./labs/lab1/monitor.sh ~/lab1-work/run-monitor.csv
 ```
+
+If you see `No such file or directory`, press Ctrl+C, run the `mkdir` line, and start the monitor again.
 
 Leave it running for the whole lab. Stop it only at the end (Ctrl+C). The columns are:
 
