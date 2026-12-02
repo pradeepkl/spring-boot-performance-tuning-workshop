@@ -32,6 +32,8 @@ editor: false
 </div>
 
 ---
+src: ./sections/00-intro.md
+---
 
 # Today's plan
 
