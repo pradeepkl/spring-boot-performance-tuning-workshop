@@ -127,6 +127,37 @@ Use the same terminal for the same job every time. Changing terminals is the mos
 | 4 | Checks, k6 runs, summaries | Each step |
 | 5 | Thread dumps (`capture-dumps.sh`) | Only while a dump is being taken |
 
+### Shortcut: run the scenarios with the script
+
+Once both instances are running (Step 1), your TODOs are complete (Step 4) and Lab 1 is done, one script runs the checks, the quick check, the control, both scenarios, the thread dumps and the monitor. It then writes the comparison against your Lab 1 baseline. Steps 6 to 9 below describe the same work step by step, so read them to understand what the script does. Step 10 (the diagnosis) is still yours to write.
+
+**Before you start, check these:**
+- Both instances are running: port 8080 (main) and port 8081 (downstream), and both logs show `Seeded 10000 orders`.
+- Your TODOs are complete in `lab2-work/lab2-scenarios.js`. The script copies the starter file only if that file is missing, so it never overwrites your work.
+- `lab1-work/baseline.md` exists. The comparison reads its mean column.
+- No other load is running on this machine.
+
+**Run it from the `perf-app` folder:**
+
+```bash
+cd perf-app
+./labs/lab2/run-scenarios.sh
+```
+
+It takes about 3 minutes. Leave the terminal open. You'll see a line for each step. If a check fails, the script stops and names the file to look at, for example `results/quick-io_bound.txt`. Fix the file and run the script again.
+
+**What it saves:**
+- `lab2-work/comparison.md`: the comparison table (Lab 1 baseline, control at 50 users, thread_wait and io_bound), with the reflection questions for you to answer.
+- `lab2-work/results/`: the k6 output for each run, the quick checks, the monitor CSV for each run (`monitor-<name>.csv`), the thread dumps in `dumps-thread_wait/` and `dumps-io_bound/` (with `main/` and `downstream/` folders), and `exit-codes.txt`.
+
+**View the comparison when the script finishes:**
+
+```bash
+cat lab2-work/comparison.md
+```
+
+Or use `less lab2-work/comparison.md` (press `q` to quit).
+
 ### Step 1: Start both instances
 
 Build once:
