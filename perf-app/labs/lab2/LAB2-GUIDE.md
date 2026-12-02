@@ -116,13 +116,17 @@ Use the same terminal for the same job every time. Changing terminals is the mos
 |---|---|---|
 | 1 | Main instance (port 8080) | The whole lab |
 | 2 | Downstream instance (port 8081) | The whole lab |
-| 3 | Monitor (`monitor.sh`) | The whole lab |
+| 3 | Monitor (`monitor.sh`), manual steps only | The whole lab (Step 3 is optional; the script starts its own monitor) |
 | 4 | Checks, k6 runs, summaries | Each step |
 | 5 | Thread dumps (`capture-dumps.sh`) | Only while a dump is being taken |
 
-### Shortcut: run the scenarios with the script
+### Recommended: run the whole lab with the script
 
-Once both instances are running (Step 1) and Lab 1 is done, one script runs the checks, the quick check, the control, both scenarios, the thread dumps and the monitor. It then writes the comparison against your Lab 1 baseline. Steps 6 to 9 below describe the same work step by step, so read them to understand what the script does. Step 10 (the diagnosis) is still yours to write.
+Use this method. One script does the grunt work: it checks both instances and the endpoints (Step 2), starts a monitor for each run (Step 3), runs the quick check (Step 5), runs the control, thread_wait and io_bound scenarios (Steps 6 and 7), takes the thread dumps, and writes the comparison table against your Lab 1 baseline (Step 8). You still do Step 9 (Little's law) and Step 10 (the diagnosis) yourself. Steps 1 and 4 are needed too: start the instances, and the scenario file is provided.
+
+Read Steps 2 to 8 below only if you want to see what the script does, or if you need to run one step by hand.
+
+Once both instances are running (Step 1) and Lab 1 is done:
 
 **Before you start, check these:**
 - Both instances are running: port 8080 (main) and port 8081 (downstream), and both logs show `Seeded 10000 orders`.
@@ -184,7 +188,9 @@ curl -s "localhost:8080/api/io?calls=3&delayMs=100"
 
 Expected: `{"sleptMs":200}` and `{"calls":3,"downstreamSleptMs":300}`.
 
-### Step 3: Start the monitor
+### Step 3: Start the monitor (optional)
+
+**Optional.** Skip this step if you use the script, because the script starts its own monitor for each run. Do this step only if you run the lab by hand, in order. Then keep Terminal 3 open for the whole lab.
 
 In **Terminal 3**, from the `perf-app` folder:
 
