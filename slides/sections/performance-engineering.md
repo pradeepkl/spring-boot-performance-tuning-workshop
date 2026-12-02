@@ -469,18 +469,63 @@ Change the parameters and use the buttons. The orange bar is the bottleneck.
 
 If part of the work must run one step at a time, no number of cores can remove that part.
 
+**Formula:** `speed-up(n) = 1 / ((1 − p) + p / n)`
+
+- **p** = the parallel fraction of the work (0 to 1)
+- **n** = the number of cores, threads or instances
+- **(1 − p)** = the serial fraction, which never gets faster
+
+As n grows, the speed-up approaches a ceiling of **1 / (1 − p)**.
+
 <div class="two-col mt-4">
 <div>
 
 **Example:** 90% of the work is parallel, 10% is serial.
 
-- With 8 cores: speed-up is about 4.7x, not 8x
-- With unlimited cores: the ceiling is 10x
+- With 8 cores: speed-up is 1 / (0.1 + 0.9 / 8) ≈ **4.7x**, not 8x
+- With unlimited cores: the ceiling is 1 / 0.1 = **10x**
 
 </div>
 <div class="note-box">
 
 Serial parts in a Spring Boot service include a single lock, one database row, a shared cache write, or a single queue.
+
+</div>
+</div>
+
+---
+
+# Amdahl's law: a checkout example
+
+One checkout request takes **100 ms**:
+
+- **80 ms** runs in parallel: price, tax and discount calculation, and waits on the payment gateway
+- **20 ms** runs one at a time: decrementing stock on a single inventory row, inside a lock
+
+So p = 0.8, and the ceiling is 1 / 0.2 = **5x**.
+
+| Cores (n) | Speed-up | Time per request |
+|---|---|---|
+| 1 | 1.0x | 100 ms |
+| 2 | 1.67x | 60 ms |
+| 4 | 2.5x | 40 ms |
+| 8 | 3.3x | 30 ms |
+| 16 | 4.0x | 25 ms |
+| ∞ | **5.0x** | 20 ms (the serial part) |
+
+<div class="two-col mt-4">
+<div>
+
+**What this means**
+
+- Going from 8 to 16 cores doubles the hardware for about 20% more speed
+- Infinite cores still cannot go below 20 ms
+- The only way past the ceiling is to shorten or remove the serial 20 ms
+
+</div>
+<div class="note-box">
+
+Measure the serial share before you buy hardware. If it is large, adding instances barely helps.
 
 </div>
 </div>
