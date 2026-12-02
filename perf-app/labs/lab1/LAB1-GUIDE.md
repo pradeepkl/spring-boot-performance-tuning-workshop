@@ -233,7 +233,7 @@ Once your TODOs are done and the app is running (steps 1, 2 and 5), you can run 
 It takes about 11 minutes: a 1.5-minute quick check, then three runs of about 3 minutes each. Leave the terminal open. You'll see a line for each step.
 
 **What it saves:**
-- `lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.txt`.
+- `lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.md`.
 - `lab1-work/baseline.md`: the filled-in baseline record, with the table, the spread and the verdict. The reflection answers are left blank for you to complete (step 10).
 
 **View the summary when the script finishes:**

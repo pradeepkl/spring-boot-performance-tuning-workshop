@@ -21,7 +21,7 @@
 #   step 9  writes the baseline record and the verdict
 #
 # Output:
-#   perf-app/lab1-work/results/   k6 output for each run, the quick check, the monitor CSV, summary.txt
+#   perf-app/lab1-work/results/   k6 output for each run, the quick check, the monitor CSV, summary.md
 #   perf-app/lab1-work/baseline.md  the filled-in baseline record (reflection questions are left for you)
 #
 # Environment overrides: BASE_URL (default http://localhost:8080), WORK (default perf-app/lab1-work)
@@ -203,7 +203,7 @@ for i, q in enumerate([
     out.append(f'{i}. {q}\n\n   > \n')
 body = '\n'.join(out)
 open(os.path.join(work, 'baseline.md'), 'w').write(body)
-open(os.path.join(res, 'summary.txt'), 'w').write(body)
+open(os.path.join(res, 'summary.md'), 'w').write(body)
 print(body)
 PY
 [ $? -eq 0 ] || die "the summary step failed. The raw results are in $RES"
