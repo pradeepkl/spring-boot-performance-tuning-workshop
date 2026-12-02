@@ -41,23 +41,16 @@ perf-app/
 │   ├── LAB2-GUIDE.md                    <- this guide
 │   ├── capture-dumps.sh                 <- takes N thread dumps from one instance
 │   ├── summarize-dumps.sh               <- counts state, top frame and app frame per dump
-│   └── starter/
-│       └── lab2-scenarios.js            <- YOUR file: complete the TODOs
+│   └── lab2-scenarios.js                <- the two scenarios (provided, complete; do not edit)
 ├── load/
-│   └── lab1-scenarios.js                <- reference answer (the complete scenario file)
+│   └── lab1-scenarios.js                <- the Lab 1 extension scenarios (same two scenarios, for reference)
 └── src/main/java/com/training/perf/
     ├── load/SlowController.java         <- /api/slow: Thread.sleep
     ├── io/IoController.java             <- /api/io: sequential calls to the downstream
     └── io/DownstreamConfig.java         <- the HTTP client, with timeouts
 ```
 
-Work in a copy:
-
-```bash
-mkdir -p ~/lab2-work && cp labs/lab2/starter/lab2-scenarios.js ~/lab2-work/
-```
-
-Your dumps, CSV and results go in `~/lab2-work/`.
+There is nothing to write in this lab. The script copies the scenario file into `perf-app/lab2-work/` for you, and all results go there.
 
 ---
 
@@ -129,11 +122,10 @@ Use the same terminal for the same job every time. Changing terminals is the mos
 
 ### Shortcut: run the scenarios with the script
 
-Once both instances are running (Step 1), your TODOs are complete (Step 4) and Lab 1 is done, one script runs the checks, the quick check, the control, both scenarios, the thread dumps and the monitor. It then writes the comparison against your Lab 1 baseline. Steps 6 to 9 below describe the same work step by step, so read them to understand what the script does. Step 10 (the diagnosis) is still yours to write.
+Once both instances are running (Step 1) and Lab 1 is done, one script runs the checks, the quick check, the control, both scenarios, the thread dumps and the monitor. It then writes the comparison against your Lab 1 baseline. Steps 6 to 9 below describe the same work step by step, so read them to understand what the script does. Step 10 (the diagnosis) is still yours to write.
 
 **Before you start, check these:**
 - Both instances are running: port 8080 (main) and port 8081 (downstream), and both logs show `Seeded 10000 orders`.
-- Your TODOs are complete in `lab2-work/lab2-scenarios.js`. The script copies the starter file only if that file is missing, so it never overwrites your work.
 - `lab1-work/baseline.md` exists. The comparison reads its mean column.
 - No other load is running on this machine.
 
@@ -202,36 +194,9 @@ In **Terminal 3**, from the `perf-app` folder:
 
 Leave it running. It writes one row every two seconds for the whole lab. Each row gives CPU, busy threads and heap.
 
-### Step 4: Complete the TODOs
+### Step 4: The scenario file (provided)
 
-Open `~/lab2-work/lab2-scenarios.js`. The file's header points to a reference answer at `load/lab1-scenarios.js`. **Do not open it until you have tried each TODO yourself.** It is the complete answer, and opening it first removes the reasoning this lab is for.
-
-There are five TODOs:
-
-| TODO | What you write |
-|---|---|
-| 1 | `scenarios`: one entry for the chosen `SCENARIO`, with executor `constant-vus`, the right `exec` name, `VUS` and `DURATION` |
-| 2 | `thresholds` for the same scenario name: error rate under 1% and p(95) under 1000 ms |
-| 3 | `threadWait`: GET `/api/slow`, check the status is 200 |
-| 4 | `ioBound`: GET `/api/io`, check the status is 200 |
-| 5 | `ioBound`: a second check that `downstreamSleptMs` equals `IO_CALLS * IO_DELAY_MS` |
-
-**TODO 1 example (shape only).** This shows the structure of a `scenarios` entry for a different, imaginary scenario called `health_probe`. Do not copy it: your entry must use `thread_wait` or `io_bound`, with the exec name from the table above.
-
-```js
-scenarios: {
-  health_probe: {            // the key is the scenario name; TODO 2 uses the same name
-    executor: 'constant-vus', // fixed number of virtual users for a fixed time
-    exec: 'healthProbe',      // the exported function k6 calls for each iteration
-    vus: 5,
-    duration: '10s',
-  },
-},
-```
-
-If you use `SCENARIO` to pick the key, the key is a variable, so write `[SCENARIO]: { ... }`. Use a lookup object for `exec`, for example `const EXEC = { thread_wait: 'threadWait', io_bound: 'ioBound' };`.
-
-Answer the questions written in the comments as you go.
+`labs/lab2/lab2-scenarios.js` is complete. It defines the two scenarios, their thresholds and their checks. You do not edit it. Read it if you want to see how a scenario is built, and the script copies it to `lab2-work/` for you.
 
 ### Step 5: Quick check
 
@@ -391,7 +356,6 @@ Answer these in `results.md`:
 |---|---|---|
 | `No perf-app process found for 'downstream'` | Terminal 2 is not running | Start the downstream instance, wait for `Seeded`, then retry |
 | io_bound checks fail, status 500 | Downstream not running, or down | Check Terminal 2; the main instance cannot reach port 8081 |
-| k6 error `executor default: function 'default' not found` | TODO 1 not complete, or the `exec` name is wrong | Check the `scenarios` object and the exec names (`threadWait`, `ioBound`) |
 | k6 error about the scenario name in a threshold | The threshold key does not match the scenario name | Use the same name for both keys |
 | The summary shows `(none)` for the application frame | The dump was taken when the threads were idle | Capture during the steady state, about 8 s after k6 starts |
 | Dumps look identical to each other | Normal: steady state is steady | Compare the counts and frames, not the line order |

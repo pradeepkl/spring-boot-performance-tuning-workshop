@@ -5,14 +5,14 @@
 # Run this AFTER:
 #   1. the app is running on port 8080 (main) and port 8081 (downstream), started with nohup
 #      (wait for 'Seeded 10000 orders' in both logs)
-#   2. the TODOs are complete in perf-app/lab2-work/lab2-scenarios.js
-#   3. Lab 1 is done: perf-app/lab1-work/baseline.md exists (used for the comparison)
+#   2. Lab 1 is done: perf-app/lab1-work/baseline.md exists (used for the comparison)
 #
 #   cd perf-app
 #   ./labs/lab2/run-scenarios.sh
 #
-# What it does (guide steps 2, 5, 6, 7, 8, 9 and 10):
+# What it does (guide steps 2, 5, 6, 7, 8 and 9; step 10 is yours):
 #   - checks both instances and the endpoints
+#   - copies the scenario file (labs/lab2/lab2-scenarios.js) into lab2-work
 #   - runs a quick check of both scenarios
 #   - runs a control: the Lab 1 endpoint at the same 50 users (comparison.js)
 #   - runs thread_wait and io_bound, 50 users for 30 s each
@@ -21,8 +21,9 @@
 #   - writes the comparison against the Lab 1 baseline
 #
 # Output (perf-app/lab2-work/):
-#   comparison.md        the summary with the comparison
+#   comparison.md        the comparison against the Lab 1 baseline (markdown)
 #   results/             k6 output, monitor CSVs and thread dumps for each run
+#   results/summary.md   the same comparison, in the results folder (markdown)
 # =============================================================================
 set -uo pipefail
 
@@ -52,14 +53,14 @@ DOWN_PID=$(lsof -t -nP -iTCP:8081 -sTCP:LISTEN | head -1)
 [ -n "$MAIN_PID" ] && [ -n "$DOWN_PID" ] || die "could not find the process IDs for ports 8080 and 8081"
 
 mkdir -p "$RES"
-[ -f "$WORK/lab2-scenarios.js" ] || cp "$HERE/labs/lab2/starter/lab2-scenarios.js" "$WORK/" \
-  || die "could not copy the starter file into $WORK"
+cp -f "$HERE/labs/lab2/lab2-scenarios.js" "$WORK/" \
+  || die "could not copy lab2-scenarios.js into $WORK"
 
 # ---- quick check of both scenarios (guide step 5) -----------------------------
 for s in thread_wait io_bound; do
   say "quick check: $s"
   ( cd "$WORK" && "$K6" run --summary-trend-stats "avg,med,p(90),p(95),p(99),max" -e SCENARIO=$s -e DURATION=5s -e VUS=2 lab2-scenarios.js ) > "$RES/quick-$s.txt" 2>&1
-  [ $? -eq 0 ] || die "the quick check for $s failed. Check your TODOs; see $RES/quick-$s.txt"
+  [ $? -eq 0 ] || die "the quick check for $s failed. See $RES/quick-$s.txt"
 done
 say "quick checks passed"
 
