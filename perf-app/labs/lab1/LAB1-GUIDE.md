@@ -213,6 +213,35 @@ Open `~/lab1-work/lab1-baseline.js`. It contains five TODOs. Complete them in or
 
 Then answer the two questions written in the file (TODO 2 and TODO 5) in a comment.
 
+### Shortcut: run steps 3 to 9 with the script
+
+Once your TODOs are done and the app is running (steps 1, 2 and 5), you can run steps 3, 4, 6, 7 and 9 in one command, and it saves everything for you. Steps 6 to 9 below describe the same work step by step, so you can read them to understand what the script does.
+
+**Before you start, check these:**
+- The app is running on port 8080, and `app.log` shows `Seeded 10000 orders`.
+- Your TODOs are complete in `~/lab1-work/lab1-baseline.js`. The script copies the starter file only if that file is missing, so it never overwrites your work.
+- No other load is running on this machine.
+
+**Run it from the `perf-app` folder:**
+
+```bash
+./labs/lab1/run-baseline.sh
+```
+
+It takes about 11 minutes: a 1.5-minute quick check, then three runs of about 3 minutes each. Leave the terminal open. You'll see a line for each step.
+
+**What it saves:**
+- `~/lab1-work/results/`: the output from each k6 run, the quick check, the monitor CSV, and `summary.txt`.
+- `~/lab1-work/baseline.md`: the filled-in baseline record, with the table, the spread and the verdict. The reflection answers are left blank for you to complete (step 10).
+
+**If it stops early:**
+- `k6 not found`: install k6 (section 6 above), then run the script again.
+- `the app is not reachable`: start the app with `nohup` (step 2), wait for `Seeded`, then run the script again.
+- `the quick check failed`: a TODO is wrong. Open `results/quick-check.txt` to see which check failed, fix the file, and run the script again.
+- A run exits with code 99: a threshold failed. The script still saves the run. Check the `✗` line in `results/run1-k6.txt` (or run2, run3), and the exit codes in `results/runs-exit-codes.txt`.
+
+Running the script again is safe. It overwrites the results from the previous run.
+
 ### Step 6: Run a quick check
 
 Before the real run, check that your file works with a short steady state:
