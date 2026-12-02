@@ -484,3 +484,25 @@ Done when the results table is complete and each question is answered.
 
 </div>
 </div>
+
+---
+
+# G1 and Parallel: how they differ
+
+<table class="res-table">
+<thead><tr><th></th><th>Parallel</th><th>G1</th></tr></thead>
+<tbody>
+<tr><td>Heap layout</td><td>Two big areas: young and old</td><td>Many equal regions. Any region can be young or old</td></tr>
+<tr><td>What a pause does</td><td>Cleans the whole young area in one go. Full pauses clean the whole heap</td><td>Cleans a chosen set of regions, aiming for a target pause time</td></tr>
+<tr><td>Goal</td><td>Throughput: as much work done as possible</td><td>Predictable, short pauses</td></tr>
+<tr><td>Pause pattern</td><td>Fewer, longer pauses</td><td>Many short pauses</td></tr>
+<tr><td>Background work</td><td>Almost none</td><td>Marks old regions while the app runs</td></tr>
+<tr><td>Default</td><td>Not the default</td><td>Default on most server machines since Java 9</td></tr>
+</tbody>
+</table>
+
+<div class="note-box mt-6">
+
+Both collectors free the same memory. The difference is how the work is split: Parallel makes fewer, longer pauses; G1 makes many short ones.
+
+</div>
