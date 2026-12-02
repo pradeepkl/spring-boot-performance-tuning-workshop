@@ -253,6 +253,100 @@ Spring MVC on Tomcat uses **one thread per request** for the whole time the requ
 
 ---
 
+# Setting 1: maxThreads
+
+**What it is:** the number of worker threads, so the number of requests that can run at the same moment. Default in perf-app: **200**.
+
+**Example.** Each `/api/slow?delayMs=200` request keeps its thread for 0.2 s.
+
+- 50 threads: ceiling = 50 ÷ 0.2 = **250 req/s**
+- 10 threads: ceiling = 10 ÷ 0.2 = **50 req/s**
+
+In Lab 3, 10 threads offered 300 req/s and achieved 49 req/s. Requests queued, and latency reached about 20 s.
+
+<div class="two-col mt-4">
+<div>
+
+**Too low:** requests queue for a thread. Latency grows, but nothing is refused.
+
+</div>
+<div>
+
+**Too high:** more threads share CPU and memory, and more objects stay alive, so GC work grows. Waiting moves to the database pool.
+
+</div>
+</div>
+
+<div class="note-box mt-4">
+
+Change it with `restart-main.sh 50 100 8192` (Lab 3). Predict the ceiling first, then measure.
+
+</div>
+
+---
+
+# Setting 2: acceptCount
+
+**What it is:** the operating-system backlog for connections Tomcat has not accepted yet. Default in perf-app: **100**.
+
+**Analogy.** A full room (maxConnections) with a waiting room in front of it (acceptCount). The waiting room only fills after the room is full.
+
+**Example.** With maxConnections = 50 and acceptCount = 100:
+
+- Connections 1 to 50 are served at once.
+- Connections 51 to 150 wait in the backlog.
+- Connection 151 is refused.
+
+In Lab 3, acceptCount = 0 and acceptCount = 500 gave the same result at 300 req/s on 10 threads: 49 req/s and about 20 s latency. The connection count never reached the backlog, because the limit was 8192.
+
+<div class="two-col mt-4">
+<div>
+
+**Too low:** clients are refused as soon as maxConnections is reached, even during short bursts.
+
+</div>
+<div>
+
+**Too high:** clients wait longer before they are refused. Timeouts hide the problem, and latency rises.
+
+</div>
+</div>
+
+<div class="note-box mt-4">
+
+acceptCount changes nothing until connections reach maxConnections. Check that first.
+
+</div>
+
+---
+
+# Setting 3: maxConnections
+
+**What it is:** the most connections Tomcat keeps open at once. Default in perf-app: **8192**.
+
+**Example.** `restart-main.sh 10 100 50` sets maxConnections to 50. At 300 req/s on 10 threads, about **67% of requests failed** in the lab. With the default of 8192, the same load had 0% failures, but latency rose to about 20 s instead.
+
+<div class="two-col mt-4">
+<div>
+
+**Too low:** refusals start under load, even when threads are idle, because new clients cannot get a connection.
+
+</div>
+<div>
+
+**Too high:** no refusals, but connections use memory and the queue grows, so latency rises instead of errors.
+
+</div>
+</div>
+
+<div class="note-box mt-4">
+
+Watch `tomcat_connections_current_connections` on `/actuator/prometheus` during the test. If it sits at the limit, the limit is the bottleneck.
+
+</div>
+
+---
+
 # Interactive: Tomcat under load
 
 Set the arrival rate, how long each request holds a thread, and the pool limits. Watch the queue grow, and what happens when the connection limit is reached.
