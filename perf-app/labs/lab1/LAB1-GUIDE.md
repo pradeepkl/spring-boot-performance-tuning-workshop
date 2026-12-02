@@ -177,6 +177,7 @@ Open **Terminal 3** and run it from the `perf-app` folder. First make sure your 
 
 ```bash
 mkdir -p ~/lab1-work                              # create the folder if it is missing (safe to repeat)
+cp labs/lab1/starter/lab1-baseline.js ~/lab1-work/   # your starter file for Step 5 (safe to repeat, overwrites the copy)
 ./labs/lab1/monitor.sh ~/lab1-work/run-monitor.csv
 ```
 
@@ -192,6 +193,13 @@ Leave it running for the whole lab. Stop it only at the end (Ctrl+C). The column
 | `live_threads` | All live JVM threads. |
 
 ### Step 5: Complete the TODOs in your starter file
+
+If `~/lab1-work/lab1-baseline.js` is missing, run this from the `perf-app` folder and check it exists:
+
+```bash
+mkdir -p ~/lab1-work && cp labs/lab1/starter/lab1-baseline.js ~/lab1-work/
+ls -l ~/lab1-work/lab1-baseline.js
+```
 
 Open `~/lab1-work/lab1-baseline.js`. It contains five TODOs. Complete them in order:
 
