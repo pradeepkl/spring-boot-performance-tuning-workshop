@@ -2,14 +2,15 @@
 # Lab 4 helper: summarise a GC log written by restart-jvm.sh (-Xlog:gc, JDK 21 unified format).
 #
 # Usage: ./labs/lab4/summarize-gc.sh <gc-log-file> [start-uptime-seconds]
-# If the start uptime is not given, it is read from ~/lab4-work/start-<run>.txt written by restart-jvm.sh.
+# If the start uptime is not given, it is read from perf-app/lab4-work/start-<run>.txt written by restart-jvm.sh.
 # Only pauses after that point are counted, so start-up seeding is excluded.
 # Output: number of pauses by type, mean and max pause, total pause time, and the share of run time paused.
 
 LOG="${1:?usage: summarize-gc.sh <gc-log-file> [start-uptime]}"
+WORK_DIR="$(cd "$(dirname "$0")/../.." && pwd)/lab4-work"
 RUN=$(basename "$LOG" .log | sed 's/^gc-//')
 START="${2:-}"
-if [ -z "$START" ] && [ -f "$HOME/lab4-work/start-$RUN.txt" ]; then START=$(cat "$HOME/lab4-work/start-$RUN.txt"); fi
+if [ -z "$START" ] && [ -f "$WORK_DIR/start-$RUN.txt" ]; then START=$(cat "$WORK_DIR/start-$RUN.txt"); fi
 START="${START:-0}"
 
 grep -E "Pause" "$LOG" | awk -v start="$START" '

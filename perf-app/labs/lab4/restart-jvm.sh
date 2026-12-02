@@ -5,7 +5,7 @@
 # Usage: ./labs/lab4/restart-jvm.sh "<jvm options>" <run-name>
 # Example: "$PERF/labs/lab4/restart-jvm.sh '-Xmx256m -XX:+UseG1GC' heap256-g1"
 #
-# Writes the GC log to ~/lab4-work/gc-<run-name>.log and the app log to ~/lab4-work/app-<run-name>.log
+# Writes the GC log to perf-app/lab4-work/gc-<run-name>.log and the app log to perf-app/lab4-work/app-<run-name>.log
 
 OPTS="${1:?usage: restart-jvm.sh \"<jvm options>\" <run-name>}"
 RUN="${2:?usage: restart-jvm.sh \"<jvm options>\" <run-name>}"
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.." || exit 1
 JAR="target/perf-app-0.0.1-SNAPSHOT.jar"
 [ -f "$JAR" ] || { echo "Build first: ./mvnw clean package"; exit 1; }
 
-WORK="$HOME/lab4-work"
+WORK="$(pwd)/lab4-work"   # perf-app/lab4-work, as lab2-work and lab3-work
 mkdir -p "$WORK"
 GCLOG="$WORK/gc-$RUN.log"
 APPLOG="$WORK/app-$RUN.log"
