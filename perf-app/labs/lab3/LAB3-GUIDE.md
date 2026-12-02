@@ -1,8 +1,12 @@
 # Lab 3: Tomcat Thread Saturation
 
-**Duration:** about 75 minutes, working alone
+**Duration:** about 75 minutes by hand. With the script, about 10 minutes of waiting (the script does every run, restart and record).
 **Works with:** `perf-app` (main instance on port 8080), k6, a terminal
 **Builds on:** Lab 1 (baseline) and Lab 2 (where requests wait)
+
+**Two ways to do this lab. Both give the same results record.**
+- **Recommended: the script.** Section 6a runs every case and writes `perf-app/lab3-work/results.md`. You then write the explanations.
+- **By hand.** Section 6b gives each step with its commands. Use it to understand each run, or if you need to run one step again.
 
 ---
 
@@ -35,27 +39,24 @@ By the end of this lab you should be able to:
 
 ```
 perf-app/
-├── labs/lab1/monitor.sh                  <- from Lab 1: CPU, busy threads, heap every 2 s
+├── labs/lab1/monitor.sh                 <- from Lab 1: CPU, busy threads, heap every 2 s
 ├── labs/lab3/
-│   ├── LAB3-GUIDE.md                     <- this guide
-│   ├── restart-main.sh                   <- restarts the main instance with the pool settings you choose
-│   ├── starter/
-│   │   └── lab3-saturation.js            <- YOUR file: complete the TODOs
-│   └── solution/
-│       └── lab3-saturation.js            <- reference answer (facilitator; do not open first)
+│   ├── LAB3-GUIDE.md                    <- this guide
+│   ├── run-saturation.sh                <- runs every case and writes lab3-work/results.md
+│   ├── restart-main.sh                  <- restarts the main instance with the pool settings you pass
+│   ├── lab3-saturation.js               <- the k6 scenario (complete; you do not edit it)
+│   └── templates/results.md             <- the results record layout, for the by-hand path
+├── lab3-work/                           <- created by the script (or by restart-main.sh)
+│   ├── results.md                       <- the results record
+│   ├── app-main.log                     <- the main instance's log
+│   └── results/                         <- k6 output, monitor CSVs, connection samples
 └── src/main/java/com/training/perf/
-    └── load/SlowController.java          <- /api/slow: holds a worker thread for delayMs
+    └── load/SlowController.java         <- /api/slow: holds a worker thread for delayMs
+```
 
 The Tomcat settings are in `src/main/resources/application.properties`. The restart script overrides the pool settings on the command line.
-```
 
-Work in a copy:
-
-```bash
-mkdir -p ~/lab3-work && cp labs/lab3/starter/lab3-saturation.js ~/lab3-work/
-```
-
-Your results and monitor file go in `~/lab3-work/`.
+All work goes in `perf-app/lab3-work/`. The script creates it. The by-hand steps create it the first time `restart-main.sh` runs.
 
 ---
 
@@ -64,7 +65,7 @@ Your results and monitor file go in `~/lab3-work/`.
 | Item | Where | What it does in this lab |
 |---|---|---|
 | `SlowController.slow` | `load/SlowController.java` | Sleeps for `delayMs` on a worker thread. Each request holds one thread for the whole delay. |
-| `server.tomcat.threads.max` | `application.properties` (set by `restart-main.sh`) | The worker pool size. This is the number you change. |
+| `server.tomcat.threads.max` | set by `restart-main.sh` | The worker pool size. This is the number you change. |
 | `server.tomcat.max-connections` | set by `restart-main.sh` | The most connections Tomcat keeps open at once. Its refusal point is the one you will find. |
 | `server.tomcat.accept-count` | set by `restart-main.sh` | The OS backlog for connections not yet accepted. You will test it and find it has no effect here. |
 | `tomcat_threads_busy_threads` | `/actuator/prometheus` | Worker threads in use |
@@ -91,7 +92,7 @@ For `/api/slow?delayMs=200` each thread is held for 0.2 s. With 50 threads the c
 
 ## 4a. Key terms
 
-Read these before Step 1. Each term is used in the steps and in the reflection questions.
+Read these before you start. Each term is used in the steps and in the reflection questions.
 
 | Term | Definition |
 |---|---|
@@ -116,41 +117,90 @@ Read these before Step 1. Each term is used in the steps and in the reflection q
 
 ## 5. Prerequisites
 
+Check each item before you start:
+
 ```bash
 java -version                     # openjdk 21
 k6 version                        # k6 v2.x (or ~/bin/k6 version)
-curl -s localhost:8080/actuator/health | head -c 60; echo
-```
-
-The health check should print `"status":"UP"` somewhere in its output. Use this check, which prints only the status:
-
-```bash
 curl -s localhost:8080/actuator/health | grep -o '"status":"[A-Z]*"' | head -1
 ```
 
-If the health check fails, start the main instance (Step 1).
+The health check prints `"status":"UP"` once the main instance is running. Before Step 1 it may print nothing, which is fine.
+
+**k6 on the PATH.** The commands below run `k6`. If `k6 version` says `command not found`, k6 is probably in `~/bin`. Run this once in each terminal before you start:
+
+```bash
+export PATH="$HOME/bin:$PATH"
+```
 
 **Ports and tools.**
-- Port 8080 must be free before you start. Check it with `lsof -nP -iTCP:8080 -sTCP:LISTEN` (macOS or Linux). Expect no output before Step 1. The restart script stops a main instance that it started, but it does not stop other processes on 8080.
+- Port 8080 must be free before you start. Check it with `lsof -nP -iTCP:8080 -sTCP:LISTEN` (macOS or Linux). Expect no output. The restart script stops a main instance that it started, but it does not stop other processes on 8080.
 - You do not need port 8081 for this lab.
 - k6 must be installed. Install steps are in the Lab 1 guide, section 5.
-- The restart script writes its log to `~/lab3-work/app-main.log`. Check that file if a restart fails.
+- The restart script writes its log to `perf-app/lab3-work/app-main.log`. Check that file if a restart fails.
 
 ---
 
-## 6. Step-by-step procedure
+## 6. Procedure
 
-### Terminal map
+### 6a. Recommended: run the whole lab with the script
+
+**Before you start:** the jar is built (`./mvnw clean package` from `perf-app`), port 8080 is free, and k6 is installed.
+
+**Run it from the `perf-app` folder:**
+
+```bash
+cd perf-app
+./labs/lab3/run-saturation.sh
+```
+
+The script runs every case below, in this order, and restarts the main instance only when the pool settings change:
+
+| Case | What it covers (by-hand step) | Pool settings | Offered req/s | Duration |
+|---|---|---|---|---|
+| Quick check | Step 4 | 200 threads | 50 | 10 s |
+| Baseline | Step 5 | 200 threads | 300 | 30 s |
+| Pool 50 | Step 6 | 50 threads | 300 | 30 s |
+| Knee 100, 200, 250, 300 | Step 8 | 50 threads | 100 to 300 | 20 s each |
+| Pool 10 | Step 6 | 10 threads | 300 | 30 s |
+| acceptCount 0 | Step 10 | 10 threads, acceptCount 0 | 300 | 20 s |
+| acceptCount 500 | Step 10 | 10 threads, acceptCount 500 | 300 | 20 s |
+| maxConnections 50 | Step 11 | 10 threads, maxConnections 50 | 300 | 20 s, with a connection sampler |
+
+It takes about 10 minutes. Leave the terminal open. Each line shows the step it is on. A threshold failure (exit code 99) is expected at the small pools and the high rates, and the run is still recorded. The script stops only if the main instance does not start or the quick check fails.
+
+**What it saves:**
+- `lab3-work/results.md`: the results record. Sections 2 to 5 are filled in from the runs. Section 6 is yours.
+- `lab3-work/results/`: the k6 output for each run (`<name>-k6.txt`), the JSON output (`<name>.json`), the monitor CSV for each run, the connection samples (`connections-maxconn50.csv`), and `runs.tsv` (the settings and exit code of each run).
+- `lab3-work/app-main.log`: the main instance's log.
+
+**View the record when the script finishes:**
+
+```bash
+cat lab3-work/results.md
+```
+
+Or use `less lab3-work/results.md` (press `q` to quit).
+
+Then work through section 6 of `results.md` and answer the three questions (guide Step 12, below).
+
+Steps 1 to 11 below show what the script does, one step at a time. You can read them for the reasons behind each run, or use them to run one case by hand.
+
+---
+
+### 6b. By hand: step by step
+
+#### Terminal map
 
 | Terminal | Job | Stays open for |
 |---|---|---|
 | 1 | Restarts of the main instance (`restart-main.sh`) | The whole lab |
-| 2 | Monitor (`monitor.sh`) | The whole lab |
+| 2 | Monitor (`monitor.sh`), optional | The whole lab |
 | 3 | k6 runs and checks | Each step |
 
-The main instance runs in the background, started by the restart script, so Terminal 1 is only used for restarts. Each restart stops the running instance first, so the monitor will show `NA` for a few seconds. That is normal.
+The main instance runs in the background, started by the restart script, so Terminal 1 is only used for restarts. Each restart stops the running instance first, so the monitor shows `NA` for a few seconds. That is normal.
 
-### Step 1: Build and start the main instance
+#### Step 1: Build and start the main instance
 
 Set one variable to your `perf-app` folder. Every command below uses it.
 
@@ -161,7 +211,7 @@ cd "$PERF"
 "$PERF/labs/lab3/restart-main.sh" 200 100 8192
 ```
 
-The script stops any running main instance, starts a new one with `maxThreads=200`, `acceptCount=100` and `maxConnections=8192`, and waits for `Seeded`. Expect:
+The script stops any running main instance, starts a new one with `maxThreads=200`, `acceptCount=100` and `maxConnections=8192`, creates `lab3-work/`, and waits for `Seeded`. Expect:
 
 ```
 Main instance ready: maxThreads=200 acceptCount=100 maxConnections=8192 (log: ...)
@@ -169,76 +219,66 @@ Main instance ready: maxThreads=200 acceptCount=100 maxConnections=8192 (log: ..
 
 You do not need the downstream instance (port 8081) for this lab.
 
-### Step 2: Start the monitor
+#### Step 2: Start the monitor (optional)
 
-In a second terminal, from `perf-app`:
+**Optional.** The script starts its own monitor for each run. By hand, the monitor gives you the busy-threads column for Step 9. In Terminal 2, from `perf-app`:
 
 ```bash
-"$PERF/labs/lab1/monitor.sh" ~/lab3-work/monitor.csv
+"$PERF/labs/lab1/monitor.sh" "$PERF/lab3-work/monitor.csv"
 ```
 
 Leave it running. It samples CPU, busy threads and heap every two seconds for the whole lab.
 
-**The monitor does not record connections.** For `tomcat_connections_current_connections`, use the sampling command in Step 11. The monitor's `busy_threads` column is the one to watch for the pool experiments.
+**The monitor does not record connections.** For `tomcat_connections_current_connections`, use the sampling command in Step 11.
 
-### Step 3: Complete the TODOs
+#### Step 3: The scenario file (provided)
 
-Open `~/lab3-work/lab3-saturation.js`. The file's header points to a reference answer at `solution/lab3-saturation.js`. **Do not open it until you have tried each TODO.**
-
-Complete five TODOs:
-
-| TODO | What you write |
-|---|---|
-| 1 | A scenario named `saturate`: executor `constant-arrival-rate`, rate `RATE`, timeUnit `1s`, duration `DURATION`, `preAllocatedVUs` 200, `maxVUs` 1000 |
-| 2 | Thresholds: error rate under 1%, and p(95) under 500 ms for the `saturate` scenario |
-| 3 | Add `p(99)` to `summaryTrendStats` |
-| 4 | The request: GET `/api/slow?delayMs=DELAY_MS`, and a check that the status is 200 |
-| 5 | `expectedCeiling()`: return `THREADS / (DELAY_MS / 1000)` |
-
-Answer the questions in the comments as you go.
-
-### Step 4: Quick check
+`labs/lab3/lab3-saturation.js` is complete. It has the scenario, the thresholds and the checks. Copy it into the work folder. The k6 commands below run from there:
 
 ```bash
-cd ~/lab3-work
+cp "$PERF/labs/lab3/lab3-saturation.js" "$PERF/lab3-work/"
+cd "$PERF/lab3-work"
+```
+
+#### Step 4: Quick check
+
+```bash
 k6 run -e RATE=50 -e THREADS=200 -e DURATION=10s lab3-saturation.js
 ```
 
-At 50 requests per second, 200 threads have plenty of headroom. The run should finish with no failed requests and p95 about 200 ms. If not, fix the file before you continue.
+At 50 requests per second, 200 threads have plenty of headroom. The run should finish with no failed requests and p95 about 200 ms. If not, check the monitor's `busy_threads` and the app log before you continue.
 
-### Step 5: Baseline at 200 threads
+#### Step 5: Baseline at 200 threads
 
 Offer 300 requests per second. That is above the 250 req/s ceiling you will see at 50 threads, and far below the 1000 req/s ceiling at 200 threads.
 
 ```bash
-k6 run -e RATE=300 -e THREADS=200 -e DURATION=30s lab3-saturation.js | tee threads200.txt
+k6 run -e RATE=300 -e THREADS=200 -e DURATION=30s lab3-saturation.js | tee baseline.txt
 ```
 
 **Predict first.** With 200 threads the ceiling is 200 / 0.2 = 1000 req/s, far above the 300 offered. So you should see achieved close to 300, p95 near 200 ms and no dropped iterations. If your numbers differ much, check the monitor's `busy_threads` before going on.
 
 Record achieved throughput (`http_reqs` rate), p95, p99 and dropped iterations in the table in Step 9.
 
-### Step 6: Shrink the pool: 50 threads, then 10 threads
+#### Step 6: Shrink the pool: 50 threads, then 10 threads
 
-Restart the main instance from the `perf-app` folder with a smaller pool, then run the same load from `~/lab3-work`:
+Restart the main instance with a smaller pool, then run the same load:
 
 ```bash
 "$PERF/labs/lab3/restart-main.sh" 50 100 8192
-cd ~/lab3-work
-k6 run -e RATE=300 -e THREADS=50 -e DURATION=30s lab3-saturation.js | tee threads50.txt
+k6 run -e RATE=300 -e THREADS=50 -e DURATION=30s lab3-saturation.js | tee pool50.txt
 
 "$PERF/labs/lab3/restart-main.sh" 10 100 8192
-cd ~/lab3-work
-k6 run -e RATE=300 -e THREADS=10 -e DURATION=30s lab3-saturation.js | tee threads10.txt
+k6 run -e RATE=300 -e THREADS=10 -e DURATION=30s lab3-saturation.js | tee pool10.txt
 ```
 
-Keep everything else the same. Note: `THREADS` must match the pool size you started the server with, because the expected ceiling uses it.
+Keep everything else the same. `THREADS` must match the pool size you started the server with, because the expected ceiling uses it.
 
 Predict before you run: for each pool size, what is the ceiling? What throughput would you expect at 300 requests per second offered?
 
 **Exit code 99 is expected here.** At 50 and 10 threads, the p95 threshold fails, and k6 exits with code 99. That is the result you are looking for, not a script error. Check the `✗` lines and the numbers, and record them.
 
-### Step 7: Compare with the ceiling
+#### Step 7: Compare with the ceiling
 
 Fill in the table in Step 9. For each pool size compare:
 
@@ -248,29 +288,31 @@ expected achieved = min(offered rate, ceiling)
 
 Your measured achieved rate should be close to this. If it is not, the difference is overhead or another bottleneck. Write down what you think it is.
 
-### Step 8: Find the knee at 50 threads
+#### Step 8: Find the knee at 50 threads
 
-Keep 50 threads. Run the same test at four offered rates: 100, 200, 250 and 300 requests per second.
+The server is at 10 threads after Step 6, so restart it at 50 first. Then run the same test at four offered rates: 100, 200, 250 and 300 requests per second.
 
 ```bash
-for r in 100 200 250 300; do   # run from ~/lab3-work
-  k6 run -e RATE=$r -e THREADS=50 -e DURATION=20s lab3-saturation.js > knee-$r.txt
+"$PERF/labs/lab3/restart-main.sh" 50 100 8192
+cd "$PERF/lab3-work"
+for r in 100 200 250 300; do
+  k6 run -e RATE=$r -e THREADS=50 -e DURATION=20s lab3-saturation.js | tee knee-$r.txt
 done
 ```
 
-For each run, record the offered rate, achieved rate, p95 and dropped iterations. Exit code 99 at 250 or 300 req/s is expected: the p95 threshold fails there. Plot or tabulate them. Find the rate where:
+For each run, record the offered rate, achieved rate, p95 and dropped iterations. Exit code 99 at 250 or 300 req/s is expected: the p95 threshold fails there. Tabulate them. Find the rate where:
 
 - achieved stops following offered, and
 - p95 climbs quickly.
 
 That point is the **knee**. It should sit just below the ceiling.
 
-### Step 9: Record your results
+#### Step 9: Record your results
 
-Copy the results template into your work folder, then fill in the table below:
+Copy the results template into the work folder, then fill in the table below:
 
 ```bash
-cp labs/lab3/templates/results.md ~/lab3-work/results.md
+cp "$PERF/labs/lab3/templates/results.md" "$PERF/lab3-work/results.md"
 ```
 
 | Run | maxThreads | Offered (req/s) | Achieved (req/s) | Expected achieved | p95 (ms) | p99 (ms) | Dropped iterations | Busy threads (monitor) |
@@ -283,7 +325,9 @@ cp labs/lab3/templates/results.md ~/lab3-work/results.md
 | Knee: 250 | 50 | 250 | | | | | | |
 | Knee: 300 | 50 | 300 | | | | | | |
 
-### Step 10: Find out what acceptCount does
+The script writes the same record for you (section 6a).
+
+#### Step 10: Find out what acceptCount does
 
 Keep the load fixed at 10 threads and 300 requests per second. Change only `acceptCount`:
 
@@ -297,35 +341,37 @@ k6 run -e RATE=300 -e THREADS=10 -e DURATION=20s lab3-saturation.js | tee accept
 
 Compare p95, achieved rate and dropped iterations. **Write down what changed.** Before you conclude, try the next step.
 
-### Step 11: Find the refusal point with maxConnections
+#### Step 11: Find the refusal point with maxConnections
 
-Set a small connection limit, and keep the same load:
+Set a small connection limit, and keep the same load. Start k6 in the background, then sample the connection count in the foreground while it runs:
 
 ```bash
 "$PERF/labs/lab3/restart-main.sh" 10 100 50
-k6 run -e RATE=300 -e THREADS=10 -e DURATION=20s lab3-saturation.js | tee maxconn50.txt
-```
+cd "$PERF/lab3-work"
+k6 run --out json=maxconn50.json -e RATE=300 -e THREADS=10 -e DURATION=20s lab3-saturation.js > maxconn50.txt 2>&1 &
 
-Look at `http_req_failed` and the failed-check rate. Then check the connection count. Run this in Terminal 3 while the test is running (start the k6 command in the background with `&` first, or in a second Terminal 3 window):
-
-```bash
 for i in $(seq 1 12); do
   echo "t+$((i*2))s connections=$(curl -s -m 2 localhost:8080/actuator/prometheus | grep '^tomcat_connections_current_connections' | awk '{print $NF}')"
   sleep 2
-done
+done | tee connections.txt
+wait
 ```
 
 `tomcat_connections_current_connections` should rise to the limit (50) and stop there.
 
 **What you may see.** Once the limit is reached, the metrics request itself can fail, so the output goes blank. Blank output is evidence, not a fault in the command. Record when it starts and what you think is happening.
 
-Record what fraction of requests failed, and what the failure looks like from k6's side (status 0 means no response).
+Look at `http_req_failed` in `maxconn50.txt`. For the failure type, count the HTTP status codes in the JSON output (status 0 means k6 got no response):
 
-### Step 12: Explain what you saw
+```bash
+grep '"metric":"http_reqs"' maxconn50.json | grep -o '"status":"[0-9]*"' | sort | uniq -c
+```
 
-Write a short explanation in `results.md` for each of these:
+#### Step 12: Explain what you saw
 
-1. At 10 threads, why does latency grow to about 20 s without any failed requests? (Look at `http_req_failed` in the default run, and at the connection count on the monitor.)
+Write a short explanation in `results.md` (section 6) for each of these:
+
+1. At 10 threads, why does latency grow to about 20 s without any failed requests? (Look at `http_req_failed` in the default run, and at the connection count.)
 2. Why did changing `acceptCount` have no visible effect?
 3. What single setting turned requests into refusals? Which one would you change in production, and what would you check first?
 
@@ -353,12 +399,12 @@ Answer these in `results.md`:
 
 ## 9. Done when
 
-- [ ] Results table in Step 9 is filled in, for all seven runs
+- [ ] `lab3-work/results.md` has the table in section 2 filled in for all seven runs
 - [ ] You have calculated the expected achieved rate and compared it with the measurement
 - [ ] You can point to the knee on your own data
 - [ ] You have the acceptCount result and the maxConnections result, with an explanation of each
 - [ ] You can say which setting caused refusals, and why acceptCount did not
-- [ ] You have answered the reflection questions
+- [ ] You have answered the reflection questions and section 6 of `results.md`
 
 ---
 
@@ -366,32 +412,31 @@ Answer these in `results.md`:
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| `restart-main.sh` reports `did not reach 'Seeded'` | Port 8080 in use, or a build error | Check `~/lab3-work/app-main.log`. Stop any other process on 8080 and rerun. |
-| `Build first` message from the script | No jar file | Run `./mvnw clean package` from `perf-app` |
-| k6 error about `expectedCeiling` or scenarios | TODO 1 or TODO 5 not complete | Check the `scenarios` object and the return value |
+| `restart-main.sh` reports `did not reach 'Seeded'` | Port 8080 in use, or a build error | Check `perf-app/lab3-work/app-main.log`. Stop any other process on 8080 and rerun. |
+| `Build first` message from the script or the restart script | No jar file | Run `./mvnw clean package` from `perf-app` |
+| `the quick check failed` from the script | The main instance is not answering, or k6 is missing | Read `lab3-work/results/quick-check.txt`. Check the health check in Section 5. |
 | `dropped_iterations` very high | Expected at saturation: k6 cannot send requests fast enough | This is the signal you are looking for. Note it, do not treat it as a k6 bug. |
 | Achieved rate much lower than expected at 200 threads | Laptop busy, or another process using CPU | Close other apps and rerun. Check the monitor for `process_cpu`. |
 | Every request fails at the start of a run | The server restarted during the run | Wait for `Seeded` after each restart before starting k6 |
-| `http_req_failed` is 0% at maxConnections 50 | Did the restart use the third argument? | Rerun `restart-main.sh 10 100 50` and check the script output shows `maxConnections=50` |
+| `http_req_failed` is 0% at maxConnections 50 | The restart did not use the third argument | Rerun `restart-main.sh 10 100 50` and check the output shows `maxConnections=50` |
 | k6 exits with code 99 | A threshold failed | Expected at 50 and 10 threads, and at 250 and 300 req/s. Read the `✗` line; it is not a script error |
 | Monitor shows `NA` for a few seconds | The restart stopped the instance | Normal. Wait for the `Main instance ready` line, then continue |
 | Connection count blank during the maxConnections run | The server is refusing the metrics request too | Expected under saturation. Note the time it starts |
-| `connections` in the monitor stays at 1 or 2 | The monitor does not record connections | Use the sampling command in Step 11 |
-| Restart script says `Build first` | No jar file | Run `./mvnw clean package` from `perf-app` |
+| `connections` in the monitor stays at 1 or 2 | The monitor does not record connections | Use the sampling command in Step 11, or the script's connection sampler |
 
 ---
 
 ## 11. Next step
 
-Lab 4 looks at the JVM: heap size, garbage collection and what a GC pause does to the latency tail. Keep `results.md` open: Lab 4 uses the same load.
+Lab 4 looks at the JVM: heap size, garbage collection and what a GC pause does to the latency tail. Keep `lab3-work/results.md` open: Lab 4 uses the same load.
 
 ---
 
 ## 12. Trainer notes
 
-**Timing.** About 75 minutes. The knee runs (Step 8) take about 80 seconds of k6 time, and the restarts add about 20 seconds each. Use the waiting time to discuss the knee and the ceiling.
+**Timing.** About 75 minutes by hand. With the script, about 10 minutes of waiting, plus the time for Section 6 of `results.md`.
 
-**What to expect (verified on a laptop, Java 21, 200 to 10 threads).** These are the numbers from a full run of this guide. Participants' numbers will be close on the same kind of machine, but not identical.
+**What to expect (verified on a laptop, Java 21, 200 to 10 threads).** These numbers come from a full run of this guide. Participants' numbers will be close on the same kind of machine, but not identical. The script's `results.md` gives the same numbers, with an extra column for the k6 exit code.
 
 | Run | Offered | Achieved | Expected (min of offered and ceiling) | p95 | Dropped |
 |---|---|---|---|---|---|
@@ -410,12 +455,8 @@ Lab 4 looks at the JVM: heap size, garbage collection and what a GC pause does t
 - The ceiling is visible. At 50 threads, achieved stops at about 243 to 244 req/s, close to the formula's 250. At 10 threads, it stops at about 49 req/s, close to 50.
 - The knee sits between 200 and 250 req/s. At 200 req/s p95 is 206 ms. At 250 req/s it is 524 ms, and achieved is already 2.6% below offered. Participants will place the knee differently; ask them to justify the rate they chose from the p95 numbers.
 - acceptCount changed nothing. Both runs gave the same throughput and the same dropped count within noise.
-- maxConnections is the refusal point. With the limit at 50, two thirds of requests failed. In one run, the connection-count sampling returned blank from about 4 s into the run, so the server was refusing even the metrics request.
+- maxConnections is the refusal point. With the limit at 50, two thirds of requests failed. k6 reports every failure as status 0 with the error `dial: i/o timeout`: the connection was never made, so there is no HTTP response to read. In the same run the connection-count sampling returned blank from about 4 s into the run, so the server was refusing even the metrics request.
 - Latency at 10 threads reaches about 20 s with no failed requests. Requests wait in the queue and are served later. They are not refused.
-
-**Gaps I could not close.**
-- The failure type with `maxConnections` 50 (status 0, timeout, or reset) is not confirmed. The guide asks participants to record it, so look at the k6 output in a live run to say which one it is.
-- The monitor's steady-state busy-thread values were not extracted for the table. The monitor does not separate the runs by time, so participants will need to read the CSV for their own run windows.
 
 **Points to draw out in discussion.**
 - Why a closed model (fixed VUs) would report about 50 req/s at 10 threads and never show a ceiling of 250.

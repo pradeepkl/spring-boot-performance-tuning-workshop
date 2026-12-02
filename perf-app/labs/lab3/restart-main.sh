@@ -7,7 +7,7 @@
 #
 # acceptCount is the OS backlog; maxConnections is the real refusal limit.
 #
-# Writes the application log to ~/lab3-work/app-main.log.
+# Writes the application log to perf-app/lab3-work/app-main.log.
 
 THREADS="${1:?usage: restart-main.sh <maxThreads> [acceptCount] [maxConnections]}"
 ACCEPT="${2:-100}"
@@ -15,7 +15,8 @@ MAXCONN="${3:-8192}"
 # Work from the perf-app folder, wherever this script is called from.
 cd "$(dirname "$0")/../.." || exit 1
 JAR="target/perf-app-0.0.1-SNAPSHOT.jar"
-LOG="$HOME/lab3-work/app-main.log"
+WORK="$PWD/lab3-work"
+LOG="$WORK/app-main.log"
 
 if [ ! -f "$JAR" ]; then
   echo "Build first: ./mvnw clean package"; exit 1
@@ -28,7 +29,7 @@ if [ -n "$PID" ]; then
   echo "Stopped main instance (pid $PID)"
 fi
 
-mkdir -p "$HOME/lab3-work"
+mkdir -p "$WORK"
 nohup java -jar "$JAR" --server.tomcat.threads.max="$THREADS" --server.tomcat.accept-count="$ACCEPT" --server.tomcat.max-connections="$MAXCONN" > "$LOG" 2>&1 &
 
 for _ in $(seq 1 120); do
