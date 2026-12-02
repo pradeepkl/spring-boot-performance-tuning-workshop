@@ -40,7 +40,7 @@ You will:
 
 | Term | Meaning in this lab |
 |---|---|
-| Hold time | How long one request keeps a connection: the time `SELECT SLEEP(...)` takes on the database, plus the network round trip to RDS. |
+| Hold time | How long one request keeps one connection from the pool: from the moment the request takes the connection until it gives it back. In this lab, that is the whole database transaction (see section 3a). |
 | Arrival rate | Requests per second offered by k6 (`RATE`). |
 | Active | Connections in use at this moment (`hikaricp_connections_active`). |
 | Pending | Requests waiting for a connection (`hikaricp_connections_pending`). |
@@ -48,6 +48,41 @@ You will:
 | Usage time | How long a connection was held per use (`hikaricp_connections_usage_seconds`). This is the measured hold time. |
 | Timeout | A request that gave up waiting after `connectionTimeout` (`hikaricp_connections_timeout_total`). |
 | Dropped iterations | k6 could not start a request on time, because it had no virtual user free. |
+
+---
+
+## 3a. How the pool capacity is calculated
+
+**Hold time** is the time one request keeps one connection. It starts when the request takes a connection from the pool, and it ends when the request gives the connection back. Hikari measures this as the **usage time** (`hikaricp_connections_usage_seconds`).
+
+In this lab, the endpoint runs its query inside one transaction (`@Transactional` on `SlowQueryService`). So the connection is taken when the transaction starts and returned when it commits. The hold time therefore includes:
+
+- the database work: `SELECT SLEEP(0.2)` runs on RDS for 0.2 s,
+- the network round trip from your laptop to RDS, once for each statement,
+- the transaction start and commit.
+
+It does **not** include the time a request spends waiting for a connection (that is acquire time), or the time Tomcat and JSON take outside the transaction.
+
+**Pool capacity** is the most requests per second the pool can serve, if every connection is always busy:
+
+```
+pool capacity (req/s) = pool size ÷ hold time (s)
+```
+
+Each connection serves one request at a time. A pool of 10 with a hold time of 0.35 s can start a new request every 0.35 s on each connection, so it finishes 10 ÷ 0.35 = 28.6 requests per second. Requests that arrive faster than that wait in the queue.
+
+**Little's law** gives the other direction: the number of connections the traffic needs.
+
+```
+connections needed = arrival rate (req/s) × hold time (s)
+```
+
+At 80 req/s and 0.35 s, 80 × 0.35 = 28 connections are busy on average. A pool of 10 cannot hold 28, so the queue grows.
+
+Two points to keep in mind:
+
+- The **capacity** is a ceiling, not a target. As the pool nears its capacity, waits grow quickly, so keep headroom (the fix in this lab uses about 1.4 times the connections needed).
+- The **hold time is not fixed.** It rises under load (this lab measured about 0.30 s in the baseline and about 0.35 s in the fix run), because more connections compete for the same database. Use the measured value from the run, not the 0.2 s you asked for.
 
 ---
 
