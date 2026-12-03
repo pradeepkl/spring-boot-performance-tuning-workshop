@@ -1,4 +1,4 @@
-# Lab 8: route orders.classpath.io to the perf-app Service through the NGINX ingress controller.
+# Lab 8: route orders.classpath.in to the perf-app Service through the NGINX ingress controller.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -8,7 +8,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: orders.classpath.io
+    - host: orders.classpath.in
       http:
         paths:
           - path: /

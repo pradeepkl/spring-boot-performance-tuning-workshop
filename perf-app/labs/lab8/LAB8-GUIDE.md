@@ -10,7 +10,7 @@ You type every command yourself. Each one is explained after it.
 
 ## 1. Objective
 
-Run perf-app as a Kubernetes Deployment with two replicas, put a Service in front of it, and expose it through the NGINX ingress controller at the host `orders.classpath.io`. At the end you open the endpoints in a browser.
+Run perf-app as a Kubernetes Deployment with two replicas, put a Service in front of it, and expose it through the NGINX ingress controller at the host `orders.classpath.in`. At the end you open the endpoints in a browser.
 
 ---
 
@@ -32,7 +32,7 @@ perf-app/labs/lab8/
 └── k8s/
     ├── deployment.yaml    <- 2 pods of the image, with probes and resource limits
     ├── service.yaml       <- ClusterIP Service: port 80 to the container's 8080
-    └── ingress.yaml       <- host orders.classpath.io to the Service, via the nginx class
+    └── ingress.yaml       <- host orders.classpath.in to the Service, via the nginx class
 ```
 
 ---
@@ -41,6 +41,7 @@ perf-app/labs/lab8/
 
 ```bash
 kubectl version --client
+helm version --short               # expect v3.x
 kubectl config current-context     # expect ...@perf-demo-eks.ap-south-1.eksctl.io
 kubectl get nodes                  # expect 2 nodes, STATUS Ready
 ```
@@ -94,16 +95,37 @@ kubectl get svc perf-app
 
 ### Step 3: install the NGINX ingress controller
 
-This step needs the ingress controller. Run it once per cluster.
+This step installs the NGINX ingress controller with Helm. Run it once per cluster. Helm is the package manager for Kubernetes: a chart is a set of templates, and `helm install` renders them and applies the result.
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/aws/deploy.yaml
-kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update ingress-nginx
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx --create-namespace \
+  --set controller.ingressClassResource.name=nginx \
+  --set controller.ingressClassResource.default=false \
+  --set controller.service.type=LoadBalancer \
+  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-type"=nlb \
+  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-scheme"=internet-facing \
+  --wait --timeout 10m
+kubectl -n ingress-nginx get pods
 ```
 
-- The first command installs the controller, its RBAC rules, and an `IngressClass` named `nginx`.
-- `provider/aws` makes the controller's Service a Network Load Balancer on AWS.
-- `rollout status` waits until the controller pod is ready.
+- `helm repo add` registers the chart repository under the local name `ingress-nginx`. `helm repo update` refreshes its list of charts.
+- `helm install <release> <chart>` creates a named release (`ingress-nginx`) from the chart `ingress-nginx/ingress-nginx`.
+- `--namespace ingress-nginx --create-namespace` puts everything in its own namespace and creates it if needed.
+- `controller.ingressClassResource.name=nginx` names the `IngressClass` that Ingress objects refer to with `ingressClassName: nginx`.
+- `controller.ingressClassResource.default=false` keeps this controller from handling Ingresses that have no class.
+- `controller.service.type=LoadBalancer` makes the controller's Service a cloud load balancer.
+- `aws-load-balancer-type=nlb` asks AWS for a Network Load Balancer. `aws-load-balancer-scheme=internet-facing` makes it reachable from the internet.
+- `--set-string` keeps annotation values as text. The escaped dots (`\.`) are part of the annotation names.
+- `--wait --timeout 10m` makes Helm wait until the pods are ready, and fail after 10 minutes.
+
+Check the release:
+
+```bash
+helm -n ingress-nginx status ingress-nginx
+```
 
 ### Step 4: create the Ingress
 
@@ -113,7 +135,7 @@ kubectl get ingress perf-app
 ```
 
 - `ingressClassName: nginx` tells the nginx controller to handle this Ingress.
-- `host: orders.classpath.io` means the rule only matches requests whose `Host` header is `orders.classpath.io`.
+- `host: orders.classpath.in` means the rule only matches requests whose `Host` header is `orders.classpath.in`.
 - `path: /` with `pathType: Prefix` sends every path under `/` to the Service, so `/api/...` and `/actuator/...` all reach the app.
 - `backend.service.name: perf-app` and `port.name: http` point to the Service from step 2.
 
@@ -135,13 +157,21 @@ dig +short <hostname-from-above> | head -1
 
 ### Step 6: point the name at the load balancer
 
-**In production**, the owner of `classpath.io` adds a DNS record:
+Add a DNS record that maps the host name to the load balancer. The `classpath.in` zone is in Route 53, so the record is a CNAME in that zone:
 
 ```
-orders.classpath.io   CNAME   <hostname-from-step-5>
+orders.classpath.in   CNAME   <hostname-from-step-5>
 ```
 
-**For this lab**, before DNS is ready, map the name on your own computer. Edit the hosts file:
+In the AWS console this is Route 53 → Hosted zones → `classpath.in` → Create record. The CLI form is:
+
+```bash
+aws route53 change-resource-record-sets --hosted-zone-id <zone-id> --change-batch file://orders-cname.json
+```
+
+where `orders-cname.json` contains an `UPSERT` change for `orders.classpath.in.` with type `CNAME` and the hostname from step 5 as its value. DNS takes about a minute to update.
+
+If you cannot change DNS, map the name on your own computer instead. Edit the hosts file:
 
 ```bash
 sudo nano /etc/hosts
@@ -150,7 +180,7 @@ sudo nano /etc/hosts
 Add one line, using the IP address from step 5:
 
 ```
-<ip-from-step-5>   orders.classpath.io
+<ip-from-step-5>   orders.classpath.in
 ```
 
 Remove that line when you are done with the lab.
@@ -158,13 +188,13 @@ Remove that line when you are done with the lab.
 ### Step 7: test from the terminal
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://orders.classpath.io/actuator/health
+curl -s -o /dev/null -w "%{http_code}\n" http://orders.classpath.in/actuator/health
 ```
 
 - `-s` runs silently. `-o /dev/null` discards the body. `-w "%{http_code}\n"` prints only the status. Expect `200`.
 
 ```bash
-curl -s http://orders.classpath.io/api/orders/1
+curl -s http://orders.classpath.in/api/orders/1
 ```
 
 - Returns one order in JSON. The id is random in the lab, so use any id from 1 to 10,000.
@@ -175,18 +205,18 @@ Open these addresses. Each one is a GET request, so the browser can call it dire
 
 | Address | What it shows |
 |---|---|
-| `http://orders.classpath.io/actuator/health` | App health: `"status":"UP"` |
-| `http://orders.classpath.io/api/orders/42` | One order, read from the database |
-| `http://orders.classpath.io/api/orders/slow` | An order list with a slow query (Day 2 topic) |
-| `http://orders.classpath.io/api/slow?delayMs=500` | A request that holds a thread for 500 ms |
-| `http://orders.classpath.io/api/cpu` | A CPU-heavy request (Day 1 topic) |
-| `http://orders.classpath.io/api/locked` | A request that waits on a shared lock |
-| `http://orders.classpath.io/api/report` | A report request |
-| `http://orders.classpath.io/actuator/prometheus` | The raw metrics that Prometheus will scrape |
+| `http://orders.classpath.in/actuator/health` | App health: `"status":"UP"` |
+| `http://orders.classpath.in/api/orders/42` | One order, read from the database |
+| `http://orders.classpath.in/api/slow?delayMs=500` | A request that holds a thread for 500 ms |
+| `http://orders.classpath.in/api/cpu` | A CPU-heavy request (Day 1 topic) |
+| `http://orders.classpath.in/api/locked` | A request that waits on a shared lock |
+| `http://orders.classpath.in/api/report` | A report request |
+| `http://orders.classpath.in/actuator/prometheus` | The raw metrics that Prometheus will scrape |
 
 Two endpoints need extra steps:
 - `/api/async/reports` takes a `POST`, so use `curl -X POST`.
-- `/api/io` calls a second copy of the app (the downstream service). The lab cluster has no downstream copy, so it returns an error. That is expected.
+- `/api/io` calls a second copy of the app (the downstream service). The lab cluster has no downstream copy, so it returns `500`. That is expected.
+- `/api/orders/slow` is not on this deployment. Its controller only exists on the `mysql` profile, and the lab uses the default H2 database. The request is matched by `/api/orders/{id}` and returns `400`, because `slow` is not a number. You will use this endpoint in the Day 2 MySQL lab.
 
 ### Step 9: see the pods behind the Service
 
@@ -204,7 +234,7 @@ kubectl logs -l app=perf-app --tail=5
 
 1. Delete one pod with `kubectl delete pod <name>`. What happens to the Service and to browser requests during the restart?
 2. Why does the Service have a stable address when the pods do not?
-3. The request has `Host: orders.classpath.io`. What would happen to a request with `Host: example.com`?
+3. The request has `Host: orders.classpath.in`. What would happen to a request with `Host: example.com`?
 4. The readiness probe is `/actuator/health`. What is the difference between readiness and liveness, and what happens if you point readiness at a path that returns 404?
 
 ---
@@ -216,7 +246,7 @@ kubectl delete -f k8s/ingress.yaml -f k8s/service.yaml -f k8s/deployment.yaml
 ```
 
 - Deletes the objects from this lab. The ingress controller stays, because other labs may use it.
-- Remove the `orders.classpath.io` line from `/etc/hosts` (step 6).
+- Remove the `orders.classpath.in` line from `/etc/hosts` (step 6).
 
 ---
 
@@ -224,7 +254,7 @@ kubectl delete -f k8s/ingress.yaml -f k8s/service.yaml -f k8s/deployment.yaml
 
 | Mistake | What happens | Fix |
 |---|---|---|
-| Browser shows the wrong site or a 404 | The `Host` header is not `orders.classpath.io` | Check the hosts file or the DNS record |
+| Browser shows the wrong site or a 404 | The `Host` header is not `orders.classpath.in` | Check the hosts file or the DNS record |
 | Ingress has no address | The ingress controller is not installed, or the load balancer is still starting | Run step 3 and wait for the hostname |
 | Pods stay `0/1 Ready` | The readiness probe fails, usually because the app is still starting | Check `kubectl describe pod` and the logs |
 | Pods show `ImagePullBackOff` | The image name is wrong or Docker Hub is not reachable | Check `image:` in `deployment.yaml` |
