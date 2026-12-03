@@ -80,3 +80,19 @@ src: ./sections/08-async.md
 ---
 src: ./sections/05-closing.md
 ---
+
+---
+src: ./sections/09-testing-types.md
+---
+
+---
+layout: end
+---
+
+# Questions?
+
+<div class="mt-6 text-lg opacity-80">
+
+Keep the lab guide and the perf-app README open for the labs.
+
+</div>

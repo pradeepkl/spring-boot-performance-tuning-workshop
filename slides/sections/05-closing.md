@@ -103,15 +103,3 @@ Check your understanding across the whole day.
   <div class="tk"><b>Reactive</b> When non-blocking helps, and when it adds complexity</div>
   <div class="tk"><b>Async</b> Executor sizing, queues and backpressure</div>
 </div>
-
----
-layout: end
----
-
-# Questions?
-
-<div class="mt-6 text-lg opacity-80">
-
-Keep the lab guide and the perf-app README open for the labs.
-
-</div>
