@@ -166,7 +166,7 @@ Each run passes its options with `-e`, so every result records the settings that
 </tbody>
 </table>
 
-**Artifacts from each run:** a summary JSON, the k6 console output, a `results.md` record, and a `saturation.csv` with the offered rate, achieved rate, p95 and dropped requests in each 10-second window.
+**Artifacts from each run:** a summary JSON saved with `--summary-export`, and the k6 console output. Participants type each command, explain its arguments, and record achieved rate, p95, dropped iterations and exit code in a results table.
 
 ---
 
