@@ -3,7 +3,7 @@
 # LAB 5 - HikariCP pool sizing: run every case and write results.md
 #
 # Run this from the labs/lab5 folder, after the jar is built (../../mvnw clean package)
-# and the database settings are in ~/.config/perf-lab/mysql.env (LAB5-GUIDE.md, section 6):
+# and the database password is set in src/main/resources/application-mysql.properties (LAB5-GUIDE.md, section 6):
 #   cd labs/lab5
 #   ./run-hikari-lab.sh
 #
@@ -43,8 +43,6 @@ die()  { echo "ERROR: $*" >&2; exit 1; }
 [ -f "$HERE/target/perf-app-0.0.1-SNAPSHOT.jar" ] || die "no jar yet. Build first: ../../mvnw clean package"
 [ -x "$RESTART" ] || die "restart-hikari.sh not found at $RESTART"
 [ -f "$LAB/lab5-hikari.js" ] || die "scenario file not found at $LAB/lab5-hikari.js"
-[ -f "$HOME/.config/perf-lab/mysql.env" ] || die "database settings missing: $HOME/.config/perf-lab/mysql.env. Create it: mkdir -p ~/.config/perf-lab && cp labs/lab5/mysql.env.example ~/.config/perf-lab/mysql.env && chmod 600 ~/.config/perf-lab/mysql.env, then fill in the values from your trainer (LAB5-GUIDE.md, section 6)"
-
 mkdir -p "$WORK"
 : > "$RUNS"
 

@@ -6,7 +6,7 @@
 # Usage: ./labs/lab5/restart-hikari.sh <maximumPoolSize> <run-name> [connectionTimeoutMs]
 # Example: ./labs/lab5/restart-hikari.sh 10 pool10-r40 5000
 #
-# Needs the database settings in ~/.config/perf-lab/mysql.env (see LAB5-GUIDE.md, section 6).
+# Needs the database password set in src/main/resources/application-mysql.properties (LAB5-GUIDE.md, section 6).
 # Writes the application log to perf-app/lab5-work/app-<run-name>.log.
 # =============================================================================
 POOL="${1:?usage: restart-hikari.sh <maximumPoolSize> <run-name> [connectionTimeoutMs]}"
@@ -17,11 +17,9 @@ cd "$(dirname "$0")/../.." || exit 1          # the perf-app folder, wherever th
 JAR="target/perf-app-0.0.1-SNAPSHOT.jar"
 [ -f "$JAR" ] || { echo "Build first: ./mvnw clean package"; exit 1; }
 
-ENVFILE="$HOME/.config/perf-lab/mysql.env"
-[ -f "$ENVFILE" ] || { echo "Missing $ENVFILE. Create it: mkdir -p ~/.config/perf-lab && cp labs/lab5/mysql.env.example $ENVFILE && chmod 600 $ENVFILE, then fill in the values from your trainer (LAB5-GUIDE.md, section 6)"; exit 1; }
-set -a; . "$ENVFILE" || { echo "Could not read $ENVFILE. Check it for a missing quote around a value that has special characters"; exit 1; }; set +a
-[ -n "${MYSQL_HOST:-}" ] && [ -n "${MYSQL_PASSWORD:-}" ] || { echo "MYSQL_HOST or MYSQL_PASSWORD is empty in $ENVFILE (still a <...> placeholder?)"; exit 1; }
-case "$MYSQL_HOST$MYSQL_PASSWORD" in *'<'*'>'*) echo "$ENVFILE still has a <...> placeholder. Replace it with the value from your trainer"; exit 1;; esac
+# The database settings are in src/main/resources/application-mysql.properties (LAB5-GUIDE.md, section 6).
+PROPS="src/main/resources/application-mysql.properties"
+grep -q 'CHANGE_ME_ASK_TRAINER' "$PROPS" && { echo "Set the password in $PROPS (the value from your trainer), then run: ./mvnw clean package"; exit 1; }
 
 WORK="$(pwd)/lab5-work"
 mkdir -p "$WORK"
