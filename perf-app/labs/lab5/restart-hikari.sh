@@ -17,9 +17,12 @@ cd "$(dirname "$0")/../.." || exit 1          # the perf-app folder, wherever th
 JAR="target/perf-app-0.0.1-SNAPSHOT.jar"
 [ -f "$JAR" ] || { echo "Build first: ./mvnw clean package"; exit 1; }
 
-# The database settings are in src/main/resources/application-mysql.properties (LAB5-GUIDE.md, section 6).
+# The password comes from the MYSQL_PASSWORD environment variable (set on the lab machine) or,
+# if that is not set, from src/main/resources/application-mysql.properties (LAB5-GUIDE.md, section 6).
 PROPS="src/main/resources/application-mysql.properties"
-grep -q 'CHANGE_ME_ASK_TRAINER' "$PROPS" && { echo "Set the password in $PROPS (the value from your trainer), then run: ./mvnw clean package"; exit 1; }
+if [ -z "${MYSQL_PASSWORD:-}" ] && grep -q 'CHANGE_ME_ASK_TRAINER' "$PROPS"; then
+  echo "No database password. Set MYSQL_PASSWORD in this shell, or put the trainer's password in $PROPS and run: ./mvnw clean package"; exit 1
+fi
 
 WORK="$(pwd)/lab5-work"
 mkdir -p "$WORK"

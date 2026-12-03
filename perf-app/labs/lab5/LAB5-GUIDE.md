@@ -128,13 +128,9 @@ lsof -nP -iTCP:8080 -sTCP:LISTEN  # expect no output: port 8080 must be free
 
 - **k6** must be installed. The install steps are in the Lab 1 guide, section 5.
 - **Port 8080** must be free. The restart script stops the main instance it started, but it does not stop other processes on 8080.
-- **Database password.** The host, port, database and user are already in `src/main/resources/application-mysql.properties`. The password is not in the repository. Your trainer gives it in class. Then:
+- **Database password.** The host, port, database and user are already in `src/main/resources/application-mysql.properties`. The password is not in the repository. On the lab machine it is already set as the `MYSQL_PASSWORD` environment variable, so you do not need to edit any file. Check it with `echo ${#MYSQL_PASSWORD}` (it must print a number greater than 0). Open a new terminal if it is empty.
 
-  1. Open `perf-app/src/main/resources/application-mysql.properties`.
-  2. Replace `CHANGE_ME_ASK_TRAINER` on the `spring.datasource.password` line with the password from the trainer.
-  3. Rebuild the jar: `./mvnw clean package`. The password is packed into the jar at build time, so you must rebuild after this change.
-
-  **Do not commit this file with the password in it.** Before any `git commit`, run `git checkout -- perf-app/src/main/resources/application-mysql.properties` or revert the password line. Do not paste the password into a shared document.
+  If the variable is not set, your trainer gives you the password in class. Then put it on the `spring.datasource.password` line in `perf-app/src/main/resources/application-mysql.properties` in place of `CHANGE_ME_ASK_TRAINER`, and rebuild with `./mvnw clean package`. **Do not commit that file with the password in it.** Do not paste the password into a shared document.
 - **The database must be running.** Check with `aws rds describe-db-instances --db-instance-identifier perf-lab-mysql --query 'DBInstances[0].DBInstanceStatus'`. Expect `"available"`.
 - **Your IP must be allowed** on the database security group (TCP 3306). If the app cannot connect, see Troubleshooting.
 
