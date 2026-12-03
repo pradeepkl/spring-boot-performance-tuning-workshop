@@ -32,7 +32,8 @@ perf-app/labs/lab8/
 └── k8s/
     ├── deployment.yaml    <- 2 pods of the image, with probes and resource limits
     ├── service.yaml       <- ClusterIP Service: port 80 to the container's 8080
-    └── ingress.yaml       <- host orders.classpath.in to the Service, via the nginx class
+    ├── ingress.yaml       <- host orders.classpath.in to the Service, via the nginx class
+    └── hpa.yaml           <- autoscaler: 2 to 10 pods, scales on CPU (step 10)
 ```
 
 ---
@@ -93,9 +94,36 @@ kubectl get svc perf-app
 - `selector: app: perf-app` sends traffic to any pod with that label. Pods come and go; the Service address stays.
 - `port: 80` is the port callers use. `targetPort: http` is the container port named `http` (8080).
 
-### Step 3: install the NGINX ingress controller
+### Step 3: install the load balancer and the NGINX ingress controller
 
-This step installs the NGINX ingress controller with Helm. Run it once per cluster. Helm is the package manager for Kubernetes: a chart is a set of templates, and `helm install` renders them and applies the result.
+This cluster runs on **Fargate**, so it has no EC2 worker nodes. AWS's own load balancer controller must create the load balancer, and send traffic straight to the pods' IP addresses. This step does two things, both with Helm, and runs once per cluster.
+
+**3a. AWS Load Balancer Controller**
+
+The controller needs permission to create load balancers. That permission comes from an IAM role, which the pod gets through its service account (IRSA). The steps are:
+
+```bash
+eksctl utils associate-iam-oidc-provider --cluster perf-demo-eks --region ap-south-1 --approve
+curl -fsSL https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.13.0/docs/install/iam_policy.json -o lbc-policy.json
+aws iam create-policy --policy-name perf-demo-AWSLoadBalancerControllerIAMPolicy --policy-document file://lbc-policy.json
+eksctl create iamserviceaccount --cluster perf-demo-eks --region ap-south-1 --namespace kube-system \
+  --name aws-load-balancer-controller \
+  --attach-policy-arn arn:aws:iam::<account-id>:policy/perf-demo-AWSLoadBalancerControllerIAMPolicy \
+  --override-existing-serviceaccounts --approve
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update eks
+helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system \
+  --set clusterName=perf-demo-eks \
+  --set serviceAccount.create=false --set serviceAccount.name=aws-load-balancer-controller \
+  --set region=ap-south-1 --set vpcId=<vpc-id> --wait --timeout 10m
+```
+
+- `associate-iam-oidc-provider` lets Kubernetes service accounts assume IAM roles.
+- The IAM policy is AWS's published list of permissions the controller needs. `create-policy` stores it in your account.
+- `create-iamserviceaccount` creates the `aws-load-balancer-controller` service account and attaches the policy to it.
+- `serviceAccount.create=false` makes the chart use that existing account. `clusterName`, `region` and `vpcId` tell the controller where to create load balancers. Get the VPC with `aws eks describe-cluster --name perf-demo-eks --query cluster.resourcesVpcConfig.vpcId --output text`.
+
+**3b. NGINX ingress controller**
 
 ```bash
 helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
@@ -105,7 +133,8 @@ helm install ingress-nginx ingress-nginx/ingress-nginx \
   --set controller.ingressClassResource.name=nginx \
   --set controller.ingressClassResource.default=false \
   --set controller.service.type=LoadBalancer \
-  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-type"=nlb \
+  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-type"=external \
+  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-nlb-target-type"=ip \
   --set-string controller.service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-scheme"=internet-facing \
   --wait --timeout 10m
 kubectl -n ingress-nginx get pods
@@ -117,13 +146,16 @@ kubectl -n ingress-nginx get pods
 - `controller.ingressClassResource.name=nginx` names the `IngressClass` that Ingress objects refer to with `ingressClassName: nginx`.
 - `controller.ingressClassResource.default=false` keeps this controller from handling Ingresses that have no class.
 - `controller.service.type=LoadBalancer` makes the controller's Service a cloud load balancer.
-- `aws-load-balancer-type=nlb` asks AWS for a Network Load Balancer. `aws-load-balancer-scheme=internet-facing` makes it reachable from the internet.
+- `aws-load-balancer-type=external` hands the load balancer to the AWS Load Balancer Controller from 3a. The older value `nlb` would use the built-in AWS integration, which only registers EC2 nodes.
+- `aws-load-balancer-nlb-target-type=ip` makes the load balancer send traffic to pod IP addresses. Fargate pods have no nodes to target, so this is required.
+- `aws-load-balancer-scheme=internet-facing` makes it reachable from the internet.
 - `--set-string` keeps annotation values as text. The escaped dots (`\.`) are part of the annotation names.
 - `--wait --timeout 10m` makes Helm wait until the pods are ready, and fail after 10 minutes.
 
-Check the release:
+Check the releases and the load balancer's targets:
 
 ```bash
+helm -n kube-system status aws-load-balancer-controller
 helm -n ingress-nginx status ingress-nginx
 ```
 
@@ -230,6 +262,48 @@ kubectl logs -l app=perf-app --tail=5
 
 ---
 
+### Step 10: scale the app automatically under load
+
+The autoscaler adds pods when the average CPU of the pods goes above its target. On Fargate, each new pod gets its own capacity, so no node has to be added first.
+
+```bash
+kubectl apply -f k8s/hpa.yaml
+kubectl get hpa perf-app
+```
+
+- `minReplicas: 2` and `maxReplicas: 10` set the range the autoscaler can use.
+- `averageUtilization: 30` is the CPU target, as a percentage of each pod's CPU request (250m). The lab uses 30% so that scaling is visible at lab load. Production usually uses 60 to 70%.
+- `scaleUp` can add up to 4 pods every 30 seconds. `scaleDown` waits 120 seconds before removing pods, so brief dips do not cause flapping.
+
+Generate load through the ingress, from a second terminal. This uses the CPU-heavy endpoint, so the requests are real work for the pods:
+
+```bash
+k6 run -e BASE_URL=http://orders.classpath.in - <<'EOF'
+import http from 'k6/http';
+export const options = {
+  scenarios: { cpu: { executor: 'constant-arrival-rate', rate: 200, timeUnit: '1s', duration: '5m', preAllocatedVUs: 60, maxVUs: 400 } },
+};
+export default function () { http.get('http://orders.classpath.in/api/cpu'); }
+EOF
+```
+
+- `constant-arrival-rate` sends 200 requests per second, whatever the pods do, as in Lab 7.
+- `rate: 200` and `duration: '5m'` set the load and its length.
+- `preAllocatedVUs` and `maxVUs` give k6 enough virtual users to keep the rate up while requests are slow.
+- `-` tells k6 to read the script from the heredoc.
+
+Watch the autoscaler and the pods in another terminal:
+
+```bash
+watch -n 15 'kubectl get hpa perf-app; kubectl get pods -l app=perf-app -o wide'
+```
+
+**Expected:** the CPU target rises above 30%, and replicas go from 2 to 3, then 4 or more. After the load stops, replicas drop back to 2 after about 2 minutes. Pods run on Fargate nodes, which you can see in the `NODE` column.
+
+A few requests may fail while new pods start. That is what you measure in this step.
+
+---
+
 ## 6. Questions
 
 1. Delete one pod with `kubectl delete pod <name>`. What happens to the Service and to browser requests during the restart?
@@ -259,3 +333,5 @@ kubectl delete -f k8s/ingress.yaml -f k8s/service.yaml -f k8s/deployment.yaml
 | Pods stay `0/1 Ready` | The readiness probe fails, usually because the app is still starting | Check `kubectl describe pod` and the logs |
 | Pods show `ImagePullBackOff` | The image name is wrong or Docker Hub is not reachable | Check `image:` in `deployment.yaml` |
 | The Service has no endpoints | The Service selector does not match the pod labels | Compare `selector` in `service.yaml` with `labels` in `deployment.yaml` |
+| The load balancer times out after moving to Fargate | It still uses the built-in AWS integration, which registers only EC2 nodes, so it has no targets | Use `aws-load-balancer-type=external` with `nlb-target-type=ip` (step 3b), and check the target group health in the EC2 console |
+| The HPA shows a target but the replicas do not change | The CPU stays below the target plus 10%, so Kubernetes does not scale | Raise the load, or lower `averageUtilization` in `hpa.yaml` |

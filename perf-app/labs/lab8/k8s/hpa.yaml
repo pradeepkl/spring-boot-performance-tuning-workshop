@@ -1,0 +1,35 @@
+# Lab 8: HorizontalPodAutoscaler for perf-app.
+# Adds pods when average CPU across the pods goes above 30% of their CPU request (a low target so scaling is visible at lab load; production usually uses 60-70%)
+# (250m in deployment.yaml). On EKS Fargate, each new pod gets its own capacity,
+# so no worker node has to be added first.
+#
+# Needs metrics-server (installed as an EKS add-on in this cluster).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: perf-app
+  labels:
+    app: perf-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: perf-app
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 30
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 4
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 120
