@@ -1,0 +1,16 @@
+# Lab 8: a ClusterIP Service in front of the two perf-app pods.
+# The Ingress sends browser traffic here; port 80 maps to the container's 8080.
+apiVersion: v1
+kind: Service
+metadata:
+  name: perf-app
+  labels:
+    app: perf-app
+spec:
+  type: ClusterIP
+  selector:
+    app: perf-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
