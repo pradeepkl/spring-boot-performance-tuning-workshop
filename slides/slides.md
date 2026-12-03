@@ -78,5 +78,9 @@ src: ./sections/08-async.md
 ---
 
 ---
+src: ./sections/09-logging.md
+---
+
+---
 src: ./sections/05-closing.md
 ---
