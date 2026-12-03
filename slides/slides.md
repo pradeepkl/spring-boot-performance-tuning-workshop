@@ -86,6 +86,10 @@ src: ./sections/09-testing-types.md
 ---
 
 ---
+src: ./sections/10-test-design.md
+---
+
+---
 layout: end
 ---
 
