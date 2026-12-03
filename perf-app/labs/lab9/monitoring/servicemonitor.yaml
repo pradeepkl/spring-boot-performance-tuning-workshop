@@ -1,6 +1,6 @@
 # Lab 9: tells Prometheus to scrape the perf-app Service (Lab 8) every 15 s.
 # The kube-prometheus-stack values select ServiceMonitors from all namespaces.
-# Apply in the namespace where perf-app runs:  kubectl apply -n $NS -f servicemonitor.yaml
+# Apply in the namespace where perf-app runs:  kubectl apply -f servicemonitor.yaml
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

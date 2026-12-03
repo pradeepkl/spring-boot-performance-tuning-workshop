@@ -29,6 +29,15 @@ spec:
             limits:
               cpu: "1"
               memory: "1Gi"
+          # On Fargate the first start can take over a minute. The startup probe gives the app
+          # up to 5 minutes; until it passes, the liveness probe does not run, so the pod is
+          # not killed while it is still starting.
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /actuator/health

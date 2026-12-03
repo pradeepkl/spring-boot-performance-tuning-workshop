@@ -60,7 +60,7 @@ Complete Lab 8 first. Your perf-app pods must be running:
 kubectl config view --minify -o jsonpath='{..namespace}{"\n"}'   # expect your namespace
 export NS=$(kubectl config view --minify -o jsonpath='{..namespace}')
 export BASE=http://orders.classpath.in/$NS
-kubectl get pods -n $NS -l app=perf-app      # expect 2 pods, both 1/1 Running
+kubectl get pods -l app=perf-app      # expect 2 pods, both 1/1 Running
 curl -s -o /dev/null -w "%{http_code}\n" $BASE/actuator/health    # expect 200
 ```
 
@@ -93,8 +93,8 @@ Refresh the first `curl`, after a call to `$BASE/api/cpu`. The counter goes up.
 ### Step 2: see what the pods expose
 
 ```bash
-kubectl get svc perf-app -n $NS -o yaml | grep -A3 "ports:"
-kubectl get endpoints perf-app -n $NS
+kubectl get svc perf-app -o yaml | grep -A3 "ports:"
+kubectl get endpoints perf-app
 ```
 
 - The Service has a port named `http`. Prometheus scrapes that port.
@@ -103,8 +103,8 @@ kubectl get endpoints perf-app -n $NS
 ### Step 3: tell Prometheus to scrape your app
 
 ```bash
-kubectl apply -n $NS -f monitoring/servicemonitor.yaml
-kubectl get servicemonitor perf-app -n $NS
+kubectl apply -f monitoring/servicemonitor.yaml
+kubectl get servicemonitor perf-app
 ```
 
 Open `monitoring/servicemonitor.yaml` and read it first:
@@ -114,7 +114,7 @@ Open `monitoring/servicemonitor.yaml` and read it first:
 - `path: /actuator/prometheus` is the URL on each pod.
 - `interval: 15s` is how often Prometheus collects.
 
-The ServiceMonitor is a Kubernetes object, so `kubectl apply -n $NS` puts it in your namespace. Prometheus scrapes every ServiceMonitor, in every namespace, so you do not need to change anything else.
+The ServiceMonitor is a Kubernetes object, so `kubectl apply` puts it in your namespace. Prometheus scrapes every ServiceMonitor, in every namespace, so you do not need to change anything else.
 
 Within about a minute, your instructor sees two targets for your namespace on the Prometheus page, both `UP`. Ask your instructor to confirm this.
 
@@ -146,7 +146,7 @@ EOF
 While the test runs, watch the replicas:
 
 ```bash
-watch -n 15 "kubectl get hpa perf-app -n $NS; kubectl get pods -n $NS -l app=perf-app"
+watch -n 15 "kubectl get hpa perf-app; kubectl get pods -l app=perf-app"
 ```
 
 The HPA adds pods when average CPU goes above 30%, as in Lab 8. Expect the pod count to rise above 2.
@@ -198,7 +198,7 @@ Answer these from the dashboard, not from memory:
 ## 8. Clean up
 
 ```bash
-kubectl delete -n $NS -f monitoring/servicemonitor.yaml
+kubectl delete -f monitoring/servicemonitor.yaml
 ```
 
 - Removes your ServiceMonitor. Prometheus stops scraping your app. The Lab 8 objects stay until you delete them as well.
