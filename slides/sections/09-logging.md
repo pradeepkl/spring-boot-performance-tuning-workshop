@@ -206,24 +206,3 @@ A log that works at 50 requests per second can fill the disk or saturate the net
   :answer="1"
   explain="Per-package DEBUG keeps the diagnostic detail where it is needed and cuts the volume from every library. More cores or heap do not reduce the cost of writing each line."
 />
-
----
-
-# Lab: throughput before and after excessive logging
-
-<div class="two-col">
-<div>
-
-Participants run the same load test twice on the same endpoint:
-
-1. **Baseline:** the endpoint logs at INFO, one line per request. Record throughput, p95 and p99.
-2. **Excessive:** turn on DEBUG and log the full request and response payloads. Run the same test again.
-3. Compare the two runs and find where the extra time went: the log volume, the bytes written, or the thread waiting on the appender.
-
-</div>
-<div class="note-box">
-
-Change one thing between the runs. If throughput falls, the drop should match the bytes written per second, not only the number of lines.
-
-</div>
-</div>
