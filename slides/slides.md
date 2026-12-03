@@ -94,6 +94,10 @@ src: ./sections/11-k6-scenarios.md
 ---
 
 ---
+src: ./sections/12-troubleshooting.md
+---
+
+---
 layout: end
 ---
 
