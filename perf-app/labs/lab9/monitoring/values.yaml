@@ -1,0 +1,83 @@
+# Lab 9: kube-prometheus-stack for the Fargate lab cluster.
+#
+#   helm upgrade --install kps prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace -f labs/lab9/monitoring/values.yaml
+#
+# Choices for Fargate (no EC2 nodes, no EBS volumes):
+#   - nodeExporter is off: it is a DaemonSet, and Fargate runs no DaemonSets.
+#   - Prometheus has no PVC: its data lives in memory and is lost on restart.
+#   - Control-plane components are EKS-managed, so their scrapers are off.
+#   - Alertmanager is off: the lab only needs dashboards.
+
+defaultRules:
+  create: false
+
+alertmanager:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Pick up ServiceMonitors from every namespace, not only the ones Helm created.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+    retention: 6h
+    scrapeInterval: 15s
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        cpu: 1
+        memory: 2Gi
+
+grafana:
+  # The admin password comes from a secret created by hand (see the lab guide).
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Load dashboards from ConfigMaps labelled grafana_dashboard=1, in any namespace.
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+  defaultDashboardsEnabled: false
+  # On Fargate, Grafana takes 3 to 4 minutes to start listening on port 3000. The chart's
+  # default liveness probe (starts at 60 s) killed it before then, so it never came up.
+  livenessProbe:
+    initialDelaySeconds: 300
+    periodSeconds: 20
+    failureThreshold: 10
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 10
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - grafana.classpath.in
+    path: /
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
