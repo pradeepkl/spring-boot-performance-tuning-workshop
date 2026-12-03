@@ -90,6 +90,10 @@ src: ./sections/10-test-design.md
 ---
 
 ---
+src: ./sections/11-k6-scenarios.md
+---
+
+---
 layout: end
 ---
 
