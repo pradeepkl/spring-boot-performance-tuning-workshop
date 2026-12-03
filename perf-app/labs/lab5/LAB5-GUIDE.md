@@ -128,7 +128,16 @@ lsof -nP -iTCP:8080 -sTCP:LISTEN  # expect no output: port 8080 must be free
 
 - **k6** must be installed. The install steps are in the Lab 1 guide, section 5.
 - **Port 8080** must be free. The restart script stops the main instance it started, but it does not stop other processes on 8080.
-- **Database settings.** The app reads the RDS connection from `~/.config/perf-lab/mysql.env`, outside the repository. The file must set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DB`, `MYSQL_USER` and `MYSQL_PASSWORD`. Ask your trainer for the values. Do not paste the password into a shared document. The file must have mode 600 (`chmod 600 ~/.config/perf-lab/mysql.env`).
+- **Database settings.** The app reads the RDS connection from `~/.config/perf-lab/mysql.env`, outside the repository. This file is not in Git, so **you must create it on your own machine**. Each participant does this once:
+
+  ```bash
+  mkdir -p ~/.config/perf-lab
+  cp labs/lab5/mysql.env.example ~/.config/perf-lab/mysql.env
+  chmod 600 ~/.config/perf-lab/mysql.env
+  nano ~/.config/perf-lab/mysql.env      # replace the <...> values with the ones from your trainer
+  ```
+
+  The file must set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DB`, `MYSQL_USER` and `MYSQL_PASSWORD`. Ask your trainer for the host and password. Do not paste the password into a shared document. Check the file with `ls -l ~/.config/perf-lab/mysql.env`; it must show `-rw-------`.
 - **The database must be running.** Check with `aws rds describe-db-instances --db-instance-identifier perf-lab-mysql --query 'DBInstances[0].DBInstanceStatus'`. Expect `"available"`.
 - **Your IP must be allowed** on the database security group (TCP 3306). If the app cannot connect, see Troubleshooting.
 
@@ -295,7 +304,8 @@ Your `results.md` (or your notes from step 6) should show:
 
 | Symptom | Cause and fix |
 |---|---|
-| `Missing ~/.config/perf-lab/mysql.env` | The database settings are not on this machine. Ask your trainer. |
+| `Missing ~/.config/perf-lab/mysql.env` or `database settings missing` | You have not created the file on this machine. Follow the setup in section 6 (copy `labs/lab5/mysql.env.example`, then fill in the values from your trainer). Run the scripts from the repository root or from `labs/lab5`. |
+| `MYSQL_HOST or MYSQL_PASSWORD is empty` | The file exists but a value is missing or still a `<...>` placeholder. Open it with `nano ~/.config/perf-lab/mysql.env` and fill in every value. |
 | `Main instance did not come up on MySQL` | Read `lab5-work/app-<run>.log`. Usually the database is not `available`, the security group does not allow your IP, or the password is wrong. |
 | `Port 8080 was already in use` | Another perf-app is running. Stop it: `lsof -nP -iTCP:8080 -sTCP:LISTEN`, then `kill <pid>`. |
 | `404` on `/api/orders/1` | On MySQL the seeded IDs do not start at 1. This lab uses `/api/orders/slow`, which needs no ID. |
