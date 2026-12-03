@@ -1,22 +1,28 @@
-# Lab 8: route your host name to your perf-app Service through the shared NGINX ingress.
+# Lab 8: route /<your-namespace> on the shared host orders.classpath.in to your perf-app Service.
 #
-# __HOST__ is a placeholder. Replace it with your own host before applying, as the
-# guide shows (step 4):  sed "s/__HOST__/$HOST/" k8s/ingress.yaml | kubectl apply -n $NS -f -
-# Your host is <your-namespace>.orders.classpath.in, so it is unique to you.
+# __NS__ is a placeholder. Replace it with your namespace before applying, as the guide shows
+# (step 3):  sed "s/__NS__/$NS/" k8s/ingress.yaml | kubectl apply -n $NS -f -
+#
+# The regex path strips the prefix before the request reaches the app:
+#   http://orders.classpath.in/user-1/api/cpu  ->  the app receives /api/cpu
+# so the app's own paths (/api/..., /actuator/...) do not change.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: perf-app
   labels:
     app: perf-app
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
   ingressClassName: nginx
   rules:
-    - host: __HOST__
+    - host: orders.classpath.in
       http:
         paths:
-          - path: /
-            pathType: Prefix
+          - path: /__NS__(/|$)(.*)
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: perf-app
