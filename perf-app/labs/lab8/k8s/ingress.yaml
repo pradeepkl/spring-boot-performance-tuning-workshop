@@ -1,7 +1,7 @@
 # Lab 8: route /<your-namespace> on the shared host orders.classpath.in to your perf-app Service.
 #
 # __NS__ is a placeholder. Replace it with your namespace before applying, as the guide shows
-# (step 3):  sed "s/__NS__/$NS/" k8s/ingress.yaml | kubectl apply -n $NS -f -
+# (step 3):  sed "s/__NS__/$NS/" k8s/ingress.yaml | kubectl apply -f -
 #
 # The regex path strips the prefix before the request reaches the app:
 #   http://orders.classpath.in/user-1/api/cpu  ->  the app receives /api/cpu

@@ -68,7 +68,7 @@ echo "namespace: $NS  base URL: $BASE"
 ```
 
 - `set-context --current --namespace` makes your namespace the default for every `kubectl` command in this context. The manifests do not name a namespace, so `kubectl apply` puts them there.
-- `NS` is your namespace, read back from the context. Every command below also passes it with `-n`, so it works even in a terminal where the context was not set.
+- `NS` is your namespace, read back from the context. The commands below do not repeat it, because the context already sets the namespace. `NS` is used only for the ingress path and `BASE`.
 - `BASE` is the address of your app, for example `http://orders.classpath.in/user-1`.
 - If `echo` shows `default`, or nothing, stop and set the namespace again. Your objects must not land in `default`.
 
@@ -76,9 +76,9 @@ Check that you can work in your namespace:
 
 ```bash
 kubectl version --client
-kubectl auth can-i create deployments -n $NS      # expect yes
-kubectl auth can-i create ingresses -n $NS        # expect yes
-kubectl get pods -n $NS                           # expect "No resources found" at first
+kubectl auth can-i create deployments      # expect yes
+kubectl auth can-i create ingresses        # expect yes
+kubectl get pods                           # expect "No resources found" at first
 ```
 
 - `auth can-i` asks the cluster whether you are allowed to do the action in your namespace. Expect `yes` for both.
@@ -97,12 +97,12 @@ cd perf-app/labs/lab8
 ### Step 1: deploy the app
 
 ```bash
-kubectl apply -n $NS -f k8s/deployment.yaml
-kubectl rollout status deployment/perf-app -n $NS
-kubectl get pods -n $NS -l app=perf-app -o wide
+kubectl apply -f k8s/deployment.yaml
+kubectl rollout status deployment/perf-app
+kubectl get pods -l app=perf-app -o wide
 ```
 
-- `kubectl apply -n $NS` creates the objects in your namespace. Running it again changes nothing if the file is the same.
+- `kubectl apply` creates the objects in your namespace. Running it again changes nothing if the file is the same.
 - `replicas: 2` asks for two pods. If one dies, the Deployment starts a new one.
 - `image: docker.io/classpathio/perf-app:latest` is the image the pods run.
 - `readinessProbe` calls `/actuator/health` every 5 s. A pod receives traffic only after the probe passes.
@@ -115,8 +115,8 @@ The pods show `Pending` for a minute or two while Fargate starts them. That is n
 ### Step 2: create the Service
 
 ```bash
-kubectl apply -n $NS -f k8s/service.yaml
-kubectl get svc perf-app -n $NS
+kubectl apply -f k8s/service.yaml
+kubectl get svc perf-app
 ```
 
 - `type: ClusterIP` gives the Service an address that only works inside the cluster.
@@ -128,8 +128,8 @@ kubectl get svc perf-app -n $NS
 The file has a placeholder, `__NS__`. Replace it with your namespace while applying:
 
 ```bash
-sed "s/__NS__/$NS/" k8s/ingress.yaml | kubectl apply -n $NS -f -
-kubectl get ingress perf-app -n $NS
+sed "s/__NS__/$NS/" k8s/ingress.yaml | kubectl apply -f -
+kubectl get ingress perf-app
 ```
 
 - `sed "s/__NS__/$NS/"` replaces the placeholder with your namespace, and prints the result. The file on disk is unchanged.
@@ -152,7 +152,7 @@ curl -s $BASE/api/orders/1
 If you get a `404`, check that the path matches `$NS` exactly, and that the ingress shows the right path:
 
 ```bash
-kubectl get ingress perf-app -n $NS -o jsonpath='{.spec.rules[0].http.paths[0].path}{"\n"}'
+kubectl get ingress perf-app -o jsonpath='{.spec.rules[0].http.paths[0].path}{"\n"}'
 ```
 
 ### Step 5: open the endpoints in a browser
@@ -177,8 +177,8 @@ To see the values, print the addresses with `echo` and paste them into the brows
 ### Step 6: see the pods behind the Service
 
 ```bash
-kubectl get endpoints perf-app -n $NS
-kubectl logs -n $NS -l app=perf-app --tail=5
+kubectl get endpoints perf-app
+kubectl logs -l app=perf-app --tail=5
 ```
 
 - `get endpoints` lists the pod IPs the Service sends traffic to. Expect two.
@@ -189,8 +189,8 @@ kubectl logs -n $NS -l app=perf-app --tail=5
 The autoscaler adds pods when the average CPU of the pods goes above its target. On Fargate, each new pod gets its own capacity, so no node has to be added first.
 
 ```bash
-kubectl apply -n $NS -f k8s/hpa.yaml
-kubectl get hpa perf-app -n $NS
+kubectl apply -f k8s/hpa.yaml
+kubectl get hpa perf-app
 ```
 
 - `minReplicas: 2` and `maxReplicas: 10` set the range the autoscaler can use.
@@ -219,7 +219,7 @@ EOF
 Watch the autoscaler and the pods in another terminal:
 
 ```bash
-watch -n 15 "kubectl get hpa perf-app -n $NS; kubectl get pods -n $NS -l app=perf-app -o wide"
+watch -n 15 "kubectl get hpa perf-app; kubectl get pods -l app=perf-app -o wide"
 ```
 
 **Expected:** the CPU target rises above 30%, and replicas go from 2 to 3, then 4 or more. After the load stops, replicas drop back to 2 after about 2 minutes. Pods run on Fargate, which you can see in the `NODE` column.
@@ -230,7 +230,7 @@ A few requests may fail while new pods start. That is what you measure in this s
 
 ## 7. Questions
 
-1. Delete one of your pods with `kubectl delete pod <name> -n $NS`. What happens to the Service and to requests during the restart?
+1. Delete one of your pods with `kubectl delete pod <name>`. What happens to the Service and to requests during the restart?
 2. Why does the Service have a stable address when the pods do not?
 3. Every participant's ingress uses the host `orders.classpath.in`. How does the shared controller decide which namespace's app to send a request to?
 4. The readiness probe is `/actuator/health`. What is the difference between readiness and liveness, and what happens if you point readiness at a path that returns 404?
@@ -240,7 +240,7 @@ A few requests may fail while new pods start. That is what you measure in this s
 ## 8. Clean up
 
 ```bash
-kubectl delete -n $NS ingress/perf-app service/perf-app deployment/perf-app hpa/perf-app
+kubectl delete ingress/perf-app service/perf-app deployment/perf-app hpa/perf-app
 ```
 
 - Deletes only the objects from this lab, in your namespace. The shared ingress controller and the load balancer stay for the other participants.
@@ -251,12 +251,12 @@ kubectl delete -n $NS ingress/perf-app service/perf-app deployment/perf-app hpa/
 
 | Mistake | What happens | Fix |
 |---|---|---|
-| `kubectl` commands show objects from another namespace, or none | You left out `-n $NS` | Add `-n $NS`, or check that `echo $NS` shows your namespace |
+| `kubectl` commands show objects from another namespace, or none | The context namespace is not yours, or it is `default` | Run `kubectl config set-context --current --namespace=<your-namespace>` and check the `echo` output in step 5 |
 | `__NS__` is still in the ingress | You applied `k8s/ingress.yaml` directly, not through `sed` | Use the `sed` command from step 3 |
 | `404` from `$BASE` | The path does not match your namespace, or the ingress is missing | Check `echo $BASE`, and the ingress path from step 4 |
 | The path works but returns the wrong app | Another participant's path was typed by mistake | Check `echo $NS` before you test |
 | Ingress has no address | The shared ingress is not ready yet | Wait a minute, then ask the instructor |
-| Pods stay `0/1 Ready` | The readiness probe fails, usually because the app is still starting | Check `kubectl describe pod -n $NS` and the logs |
+| Pods stay `0/1 Ready` | The readiness probe fails, usually because the app is still starting | Check `kubectl describe pod` and the logs |
 | Pods show `ImagePullBackOff` | The image name is wrong or Docker Hub is not reachable | Check `image:` in `deployment.yaml` |
 | The Service has no endpoints | The Service selector does not match the pod labels | Compare `selector` in `service.yaml` with `labels` in `deployment.yaml` |
 | Pods stay `Pending` for a long time | Fargate is starting a new capacity unit, or your namespace has no Fargate profile | Wait a minute; if it continues, ask the instructor |
