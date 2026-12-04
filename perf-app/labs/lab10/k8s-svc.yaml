@@ -6,7 +6,6 @@ spec:
   selector:
     app: perf-app
   type: ClusterIP
-  ports:
   - name: app
     protocol: TCP
     port: 80

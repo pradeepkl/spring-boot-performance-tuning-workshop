@@ -21,7 +21,7 @@ spec:
     - host: orders.classpath.in
       http:
         paths:
-          - path: /__NS__(/|$)(.*)
+          - path: /pradeep-ns(/|$)(.*)
             pathType: ImplementationSpecific
             backend:
               service:
