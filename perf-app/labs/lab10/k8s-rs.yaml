@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: perf-app
+  labels:
+    app: perf-app-rs 
+    version: 1.0.0
+    env: dev
+    bu: bajaj-upi
+spec:
+  # modify replicas according to your case
+  replicas: 3
+  selector:
+    matchLabels:
+      app: perf-app
+  template:
+    metadata:
+      labels:
+        app: perf-app
+    spec:
+      containers:
+      - name: perf-app-container
+        image: classpathio/perf-app
+        ports:
+        - name: app
+          containerPort:  8080
+          protocol: TCP
