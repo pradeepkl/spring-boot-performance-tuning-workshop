@@ -19,6 +19,14 @@ spec:
         - name: perf-app
           image: docker.io/classpathio/perf-app:latest
           imagePullPolicy: Always
+          # The JVM's default heap in a container is 25% of the memory limit (about 256 MB at 1Gi).
+          # /api/report allocates under load and hit OutOfMemoryError: Java heap space. At 60% of 1Gi
+          # the heap grew past the limit once metaspace, thread stacks and native memory were added,
+          # and the kernel OOM-killed the container (exit 137). The memory limit is now 2Gi so a 60%
+          # heap (about 1.2 GB) still leaves room for non-heap memory.
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=60.0"
           ports:
             - name: http
               containerPort: 8080
@@ -28,7 +36,7 @@ spec:
               memory: "512Mi"
             limits:
               cpu: "1"
-              memory: "1Gi"
+              memory: "2Gi"
           # On Fargate the first start can take over a minute. The startup probe gives the app
           # up to 5 minutes; until it passes, the liveness probe does not run, so the pod is
           # not killed while it is still starting.
